@@ -15,19 +15,19 @@ const path = require('path');
 const uploadDir = path.join(os.tmpdir(), `campusbite_uploads_${dbName}`);
 
 Object.assign(process.env, {
-  IMAGE_STORAGE: 'local', // photo-mongo.test.js switches to database storage for itself
-  UPLOAD_DIR: uploadDir,
-  NODE_ENV: 'test',
-  LOG_LEVEL: 'silent',
-  BCRYPT_ROUNDS: '4',
-  JWT_ACCESS_SECRET: 'test-access-secret-at-least-16-chars',
-  AUTH_RATE_LIMIT_MAX: '10000',
-  SCHOOL_EMAIL_DOMAINS: 'rdpolytech.ca',
-  MISSED_SWEEP_SECONDS: '0',
-  APP_TIMEZONE: 'America/Edmonton',
-  MAX_QUANTITY_PER_RESERVATION: '5',
-  REMINDER_MINUTES: '30',
-  MONGODB_URI: `${parts[1]}/${dbName}${parts[2] || ''}`,
-  USE_TRANSACTIONS: process.env.USE_TRANSACTIONS || 'auto',
+	IMAGE_STORAGE: 'local', // photo-mongo.test.js switches to database storage for itself
+	UPLOAD_DIR: uploadDir,
+	NODE_ENV: 'test',
+	LOG_LEVEL: 'silent',
+	BCRYPT_ROUNDS: '4',
+	JWT_ACCESS_SECRET: 'test-access-secret-at-least-16-chars',
+	AUTH_RATE_LIMIT_MAX: '10000',
+	SCHOOL_EMAIL_DOMAINS: 'rdpolytech.ca',
+	MISSED_SWEEP_SECONDS: '0',
+	APP_TIMEZONE: 'America/Edmonton',
+	MAX_QUANTITY_PER_RESERVATION: '5',
+	REMINDER_MINUTES: '30',
+	MONGODB_URI: `${parts[1]}/${dbName}${parts[2] || ''}`,
+	USE_TRANSACTIONS: process.env.USE_TRANSACTIONS || 'auto',
 });
 delete process.env.CLIENT_BUILD_DIR;

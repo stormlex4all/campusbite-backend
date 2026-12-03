@@ -6,14 +6,14 @@ const name = z.string({ required_error: 'Name is required' }).trim().min(2, 'Nam
 const description = z.string().trim().max(500, 'Description must be 500 characters or fewer');
 
 const createBody = z.object({
-  name,
-  description: description.optional().default(''),
-  defaultPrice: price,
+	name,
+	description: description.optional().default(''),
+	defaultPrice: price,
 });
 
 const updateBody = z
-  .object({ name: name.optional(), description: description.optional(), defaultPrice: price.optional() })
-  .refine((v) => Object.values(v).some((x) => x !== undefined), 'Provide at least one field to update');
+	.object({ name: name.optional(), description: description.optional(), defaultPrice: price.optional() })
+	.refine((v) => Object.values(v).some((x) => x !== undefined), 'Provide at least one field to update');
 
 const listQuery = z.object({ status: optionalQuery(z.enum(['active', 'archived', 'all'])) });
 

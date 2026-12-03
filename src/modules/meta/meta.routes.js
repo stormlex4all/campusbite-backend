@@ -11,16 +11,16 @@ const { ROLES, USER_STATUSES, WEEKDAYS } = require('../../constants');
  */
 const router = Router();
 router.get('/options', (req, res) => {
-  const { auth, uploads } = Config.get();
-  ok(res, {
-    roles: Object.values(ROLES),
-    userStatuses: Object.values(USER_STATUSES),
-    weekdays: WEEKDAYS,
-    schoolEmailDomains: auth.schoolEmailDomains,
-    images: { maxMb: Math.round((uploads.maxBytes / 1024 / 1024) * 10) / 10, maxPerItem: uploads.maxImagesPerItem, types: uploads.allowedTypes },
-    listing: { maxQuantity: 200, maxWindowHours: 12 },
-    password: { minLength: 8, maxLength: 72, requires: 'at least one letter and one number' },
-  });
+	const { auth, uploads } = Config.get();
+	ok(res, {
+		roles: Object.values(ROLES),
+		userStatuses: Object.values(USER_STATUSES),
+		weekdays: WEEKDAYS,
+		schoolEmailDomains: auth.schoolEmailDomains,
+		images: { maxMb: Math.round((uploads.maxBytes / 1024 / 1024) * 10) / 10, maxPerItem: uploads.maxImagesPerItem, types: uploads.allowedTypes },
+		listing: { maxQuantity: 200, maxWindowHours: 12 },
+		password: { minLength: 8, maxLength: 72, requires: 'at least one letter and one number' },
+	});
 });
 
 module.exports = router;

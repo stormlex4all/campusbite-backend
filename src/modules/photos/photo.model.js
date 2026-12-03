@@ -9,13 +9,13 @@ const mongoose = require('mongoose');
  * and listings keep pointing at photos the same way whichever driver is active.
  */
 const photoSchema = new mongoose.Schema(
-  {
-    key: { type: String, required: true, unique: true, match: /^[a-f0-9]{32}\.(jpg|png|webp)$/ },
-    contentType: { type: String, required: true, enum: ['image/jpeg', 'image/png', 'image/webp'] },
-    size: { type: Number, required: true },
-    data: { type: Buffer, required: true },
-  },
-  { collection: 'photos', timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
+	{
+		key: { type: String, required: true, unique: true, match: /^[a-f0-9]{32}\.(jpg|png|webp)$/ },
+		contentType: { type: String, required: true, enum: ['image/jpeg', 'image/png', 'image/webp'] },
+		size: { type: Number, required: true },
+		data: { type: Buffer, required: true },
+	},
+	{ collection: 'photos', timestamps: { createdAt: true, updatedAt: false }, versionKey: false },
 );
 
 module.exports = mongoose.models.Photo || mongoose.model('Photo', photoSchema);

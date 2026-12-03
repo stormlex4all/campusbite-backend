@@ -12,26 +12,26 @@ const KEY_PATTERN = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
  * Every storage driver implements: save(buffer, ext) -> key, remove(key), publicUrl(key).
  */
 class LocalImageStorage {
-  constructor({ dir, publicPath }) {
-    this.dir = dir;
-    this.publicPath = publicPath;
-  }
+	constructor({ dir, publicPath }) {
+		this.dir = dir;
+		this.publicPath = publicPath;
+	}
 
-  async save(buffer, ext) {
-    await fs.mkdir(this.dir, { recursive: true });
-    const key = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
-    await fs.writeFile(path.join(this.dir, key), buffer, { flag: 'wx' });
-    return key;
-  }
+	async save(buffer, ext) {
+		await fs.mkdir(this.dir, { recursive: true });
+		const key = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
+		await fs.writeFile(path.join(this.dir, key), buffer, { flag: 'wx' });
+		return key;
+	}
 
-  async remove(key) {
-    if (!KEY_PATTERN.test(key)) return; // ignore anything that is not one of our keys
-    await fs.rm(path.join(this.dir, key), { force: true });
-  }
+	async remove(key) {
+		if (!KEY_PATTERN.test(key)) return; // ignore anything that is not one of our keys
+		await fs.rm(path.join(this.dir, key), { force: true });
+	}
 
-  publicUrl(key) {
-    return `${this.publicPath}/${key}`;
-  }
+	publicUrl(key) {
+		return `${this.publicPath}/${key}`;
+	}
 }
 
 module.exports = LocalImageStorage;
