@@ -1,7 +1,7 @@
 # CampusBite – Node.js backend API
 
-REST API for **CampusBite**, a surplus-food marketplace for students of one college.
-It is the single backend for the **React web app** and **React Native (Expo) app** that will be built later, and can optionally serve the built React app itself.
+REST API for **CampusBite**, a surplus-food marketplace for students and vendors of Red Deer Polytechnic.
+It is the single backend for the **React web app** and **React Native (Expo) app** that will be completed later, and can optionally serve the built React app itself.
 
 > **Current scope (step 1 of the build): features 1, 2, 12 and 13 only** – accounts and roles, vendor store profiles, clear validation, and the admin panel. Listings, reservations, notifications, QR pickup and the vendor summary (features 3–11, 14) are added in later steps.
 
@@ -11,7 +11,6 @@ Stack: Node.js 22 · Express 4 · MongoDB (Mongoose 8) · Zod · JWT · Jest + S
 
 ```bash
 npm install
-cp .env.example .env        # then edit JWT_ACCESS_SECRET etc.
 npm run seed                # creates the first admin (ADMIN_EMAIL / ADMIN_PASSWORD)
 npm run seed:demo           # optional: two demo vendors and a student (password Password123!)
 npm run dev                 # http://localhost:4000/api/health
@@ -45,7 +44,7 @@ See `.env.example` (every variable is documented there and validated at startup 
 { "success": false, "error": { "code": "SOLD_OUT", "message": "Sorry, this offer has sold out...", "details": [ { "field": "quantity", "message": "..." } ] } }
 ```
 
-Validation is enforced on the server for every request (`400 VALIDATION_ERROR` with per-field `details`). Client-side validation in React / React Native is only a convenience.
+Validation is enforced on the server for every request (`400 VALIDATION_ERROR` with per-field `details`).
 
 ## Authentication flow (web and mobile)
 
