@@ -3,20 +3,34 @@
 const ErrorFactory = require('../../core/errors/ErrorFactory');
 const { toPageWindow, pageMeta } = require('../../utils/pagination');
 const { toCents } = require('../../utils/money');
+const EVENTS = require('../../core/events');
 const { LISTING_SOURCES, LISTING_STATUSES, MENU_ITEM_STATUSES } = require('../../constants');
 const Vendor = require('../vendors/vendor.model');
 const MenuItem = require('../menu/menuItem.model');
 const Listing = require('./listing.model');
+const AuditLog = require('../admin/auditLog.model');
+const { diffListings, snapshotOf, publishListingEvent } = require('./listing.audit');
 
 const archivedError = () => ErrorFactory.conflict('This listing is archived. Restore it first.', { code: 'LISTING_ARCHIVED' });
 const endedError = () => ErrorFactory.conflict('This pickup window has ended, so the listing cannot be changed. Create a new listing instead.', { code: 'LISTING_ENDED' });
 const pastWindowError = () => ErrorFactory.unprocessable('The pickup window has already ended. Choose a time in the future.', { code: 'PICKUP_WINDOW_IN_PAST' });
+const shorteningError = (reserved) =>
+	ErrorFactory.conflict(
+		`${reserved} ${reserved === 1 ? 'portion is' : 'portions are'} already reserved, so the pickup window can only be widened (an earlier start or a later end), not shortened.`,
+		{ code: 'WINDOW_SHORTENING_BLOCKED' },
+	);
 
 const listingService = {
 	/** Create a listing from a saved menu item, or as a one-off item. */
-	async create(vendor, body, now = new Date()) {
+	async create(vendor, body, actor, now = new Date()) {
 		if (body.pickupEnd <= now) throw pastWindowError();
+		const listing = await listingService.build(vendor, body);
+		await publishListingEvent(EVENTS.LISTING_CREATED, actor, listing, { source: listing.source, ...snapshotOf(listing) });
+		return listing;
+	},
 
+	/** Save a new listing from a menu item or as a one-off item. */
+	async build(vendor, body) {
 		const base = {
 			vendor: vendor._id,
 			quantityTotal: body.quantityTotal,
@@ -77,12 +91,19 @@ const listingService = {
 	 *    be lost (see Feature 6).
 	 *  - Reservations keep the price and pickup details they were made with (they store their own copy), so
 	 *    editing a listing never changes an existing reservation.
+	 *  - Once portions are reserved, the pickup window can only be widened (earlier start or later end), never
+	 *    shortened, because students reserved for that window. The check is part of the atomic update too.
+	 *  - Every real change is recorded in the audit log (what changed, from and to, and who did it).
 	 */
-	async update(vendor, id, body, now = new Date()) {
+	async update(vendor, id, body, actor, now = new Date()) {
 		const listing = await listingService.getOwned(vendor, id);
 		if (listing.status === LISTING_STATUSES.ARCHIVED) throw archivedError();
 		if (listing.pickupEnd <= now) throw endedError();
 		if (body.pickupEnd !== undefined && body.pickupEnd <= now) throw pastWindowError();
+
+		const shortens = body.pickupStart !== undefined && (body.pickupEnd < listing.pickupEnd || body.pickupStart > listing.pickupStart);
+		const reservedBefore = listing.quantityTotal - listing.quantityAvailable;
+		if (shortens && reservedBefore > 0) throw shorteningError(reservedBefore);
 
 		const set = {};
 		if (body.title !== undefined) set.title = body.title;
@@ -95,6 +116,7 @@ const listingService = {
 
 		const delta = body.quantityTotal === undefined ? 0 : body.quantityTotal - listing.quantityTotal;
 		const filter = { _id: listing._id, vendor: vendor._id, status: { $ne: LISTING_STATUSES.ARCHIVED }, quantityTotal: listing.quantityTotal };
+		if (shortens) filter.$expr = { $eq: ['$quantityAvailable', '$quantityTotal'] }; // nothing reserved at the moment of the change
 		const update = { $set: set };
 		if (delta !== 0) {
 			set.quantityTotal = body.quantityTotal;
@@ -103,12 +125,17 @@ const listingService = {
 		}
 
 		const updated = await Listing.findOneAndUpdate(filter, update, { new: true, runValidators: true });
-		if (updated) return updated;
+		if (updated) {
+			const changes = diffListings(listing, updated);
+			if (Object.keys(changes).length > 0) await publishListingEvent(EVENTS.LISTING_UPDATED, actor, updated, { changes });
+			return updated;
+		}
 
 		// Nothing matched: work out why, so the message helps.
 		const fresh = await listingService.getOwned(vendor, id);
 		if (fresh.status === LISTING_STATUSES.ARCHIVED) throw archivedError();
 		const reserved = fresh.quantityTotal - fresh.quantityAvailable;
+		if (shortens && reserved > 0) throw shorteningError(reserved);
 		if (body.quantityTotal !== undefined && body.quantityTotal < reserved) {
 			throw ErrorFactory.conflict(
 				`${reserved} ${reserved === 1 ? 'portion is' : 'portions are'} already reserved, so the number of portions cannot go below ${reserved}.`,
@@ -119,18 +146,19 @@ const listingService = {
 	},
 
 	/** Close early (stops showing to students). Idempotent. */
-	async close(vendor, id) {
+	async close(vendor, id, actor) {
 		const listing = await listingService.getOwned(vendor, id);
 		if (listing.status === LISTING_STATUSES.ARCHIVED) throw archivedError();
 		if (listing.status !== LISTING_STATUSES.CLOSED) {
 			listing.status = LISTING_STATUSES.CLOSED;
 			await listing.save();
+			await publishListingEvent(EVENTS.LISTING_CLOSED, actor, listing, {});
 		}
 		return listing;
 	},
 
 	/** Show a closed listing again, as long as its pickup window has not ended. Idempotent. */
-	async reopen(vendor, id, now = new Date()) {
+	async reopen(vendor, id, actor, now = new Date()) {
 		const listing = await listingService.getOwned(vendor, id);
 		if (listing.status === LISTING_STATUSES.ARCHIVED) throw archivedError();
 		if (listing.status === LISTING_STATUSES.ACTIVE) return listing;
@@ -139,6 +167,7 @@ const listingService = {
 		}
 		listing.status = LISTING_STATUSES.ACTIVE;
 		await listing.save();
+		await publishListingEvent(EVENTS.LISTING_REOPENED, actor, listing, {});
 		return listing;
 	},
 
@@ -146,23 +175,37 @@ const listingService = {
 	 * Move a listing out of the way: hidden from students and from the vendor's default list, but kept for
 	 * history (reservations on it keep their price and pickup details). Idempotent.
 	 */
-	async archive(vendor, id) {
+	async archive(vendor, id, actor) {
 		const listing = await listingService.getOwned(vendor, id);
 		if (listing.status !== LISTING_STATUSES.ARCHIVED) {
 			listing.status = LISTING_STATUSES.ARCHIVED;
 			await listing.save();
+			await publishListingEvent(EVENTS.LISTING_ARCHIVED, actor, listing, {});
 		}
 		return listing;
 	},
 
 	/** Bring an archived listing back as a closed listing; the vendor reopens it deliberately. Idempotent. */
-	async restore(vendor, id) {
+	async restore(vendor, id, actor) {
 		const listing = await listingService.getOwned(vendor, id);
 		if (listing.status === LISTING_STATUSES.ARCHIVED) {
 			listing.status = LISTING_STATUSES.CLOSED;
 			await listing.save();
+			await publishListingEvent(EVENTS.LISTING_RESTORED, actor, listing, {});
 		}
 		return listing;
+	},
+
+	/** The recorded history of one of the vendor's own listings, newest first. */
+	async history(vendor, id, { page, limit }) {
+		const listing = await listingService.getOwned(vendor, id);
+		const window = toPageWindow({ page, limit });
+		const filter = { 'entity.type': 'listing', 'entity.id': listing._id };
+		const [items, total] = await Promise.all([
+			AuditLog.find(filter).sort({ createdAt: -1, _id: -1 }).skip(window.skip).limit(window.limit),
+			AuditLog.countDocuments(filter),
+		]);
+		return { items, meta: pageMeta(total, window) };
 	},
 
 	/** What students can see for a store: live listings only, soonest pickup first. */

@@ -150,10 +150,14 @@ const adminService = {
 		return updated;
 	},
 
-	async listAuditLogs({ action, target, page, limit }) {
+	/** Administrator actions by default; pass entityType (and entityId) to read the history of a record such as a listing. */
+	async listAuditLogs({ action, target, entityType, entityId, page, limit }) {
 		const filter = {};
 		if (action) filter.action = action;
+		else if (!entityType) filter.action = /^admin\./;
 		if (target) filter['target.id'] = target;
+		if (entityType) filter['entity.type'] = entityType;
+		if (entityId) filter['entity.id'] = entityId;
 		const window = toPageWindow({ page, limit });
 		const [items, total] = await Promise.all([
 			AuditLog.find(filter).sort({ createdAt: -1 }).skip(window.skip).limit(window.limit),

@@ -35,6 +35,8 @@ const suspendBody = z.object({
 const auditQuery = z.object({
 	action: optionalQuery(z.string().trim().max(80)),
 	target: optionalQuery(z.string().regex(/^[a-f\d]{24}$/i, 'Must be a valid id')),
+	entityType: optionalQuery(z.enum(['listing'])),
+	entityId: optionalQuery(z.string().regex(/^[a-f\d]{24}$/i, 'Must be a valid id')),
 	...pagination,
 });
 

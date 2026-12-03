@@ -80,6 +80,8 @@ const listQuery = z.object({
 	...pagination,
 });
 
+const historyQuery = z.object({ ...pagination });
+
 const storeListingsQuery = z.object({ ...pagination });
 
-module.exports = { createBody, updateBody, listQuery, storeListingsQuery, MAX_WINDOW_HOURS };
+module.exports = { createBody, updateBody, listQuery, historyQuery, storeListingsQuery, MAX_WINDOW_HOURS };

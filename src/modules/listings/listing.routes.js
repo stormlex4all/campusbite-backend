@@ -11,6 +11,7 @@ const vendorRouter = Router();
 vendorRouter.get('/', validate({ query: v.listQuery }), controller.listMine);
 vendorRouter.post('/', validate({ body: v.createBody }), controller.create);
 vendorRouter.get('/:id', validate({ params: idParams }), controller.getMine);
+vendorRouter.get('/:id/history', validate({ params: idParams, query: v.historyQuery }), controller.history);
 vendorRouter.patch('/:id', validate({ params: idParams, body: v.updateBody }), controller.update);
 vendorRouter.post('/:id/close', validate({ params: idParams }), controller.close);
 vendorRouter.post('/:id/reopen', validate({ params: idParams }), controller.reopen);

@@ -6,4 +6,10 @@ module.exports = Object.freeze({
 	ADMIN_USER_APPROVED: 'admin.user.approved',
 	ADMIN_USER_SUSPENDED: 'admin.user.suspended',
 	ADMIN_USER_REACTIVATED: 'admin.user.reactivated',
+	LISTING_CREATED: 'listing.created',
+	LISTING_UPDATED: 'listing.updated',
+	LISTING_CLOSED: 'listing.closed',
+	LISTING_REOPENED: 'listing.reopened',
+	LISTING_ARCHIVED: 'listing.archived',
+	LISTING_RESTORED: 'listing.restored',
 });
