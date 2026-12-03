@@ -4,7 +4,7 @@ const { fromCents } = require('../../utils/money');
 const { presentImage } = require('../menu/menu.presenter');
 const { stateOf } = require('../listings/listing.presenter');
 
-/** What a student needs to decide: the food, price, portions left, pickup window and where to collect it. */
+/** What a customer needs to decide: the food, price, portions left, pickup window and where to collect it. */
 function presentOffer(listing, store, now = new Date()) {
 	return {
 		id: String(listing._id),
@@ -14,7 +14,7 @@ function presentOffer(listing, store, now = new Date()) {
 		quantityAvailable: listing.quantityAvailable,
 		pickupStart: listing.pickupStart,
 		pickupEnd: listing.pickupEnd,
-		state: stateOf(listing, now), // 'live' or 'sold_out' (the only states a student can see)
+		state: stateOf(listing, now), // 'live' or 'sold_out' (the only states a customer can see)
 		images: listing.images.map((img) => presentImage(img, listing.title)),
 		store: {
 			id: String(store._id),

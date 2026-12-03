@@ -13,9 +13,11 @@ Stack: Node.js 22 · Express 4 · MongoDB (Mongoose 8) · Zod · JWT · Jest + S
 npm install
 cp .env.example .env        # then edit JWT_ACCESS_SECRET etc.
 npm run seed                # creates the first admin (ADMIN_EMAIL / ADMIN_PASSWORD)
-npm run seed:demo           # optional: two demo vendors and a student (password Password123!)
+npm run seed:demo           # optional: two demo vendors and a customer (password Password123!)
 npm run dev                 # http://localhost:4000/api/health
 ```
+
+**Upgrading an existing database:** the `student` role is now `customer` (students, teachers, staff, anyone with an accepted email). Run `npm run rename-student-role` once against each database that already has accounts. It is safe to run twice.
 
 We used MongoDB Atlas (free tier).
 For multi-document transactions use a replica set (Atlas already is one; locally, a single-node replica set is enough).
@@ -34,7 +36,7 @@ Same MongoDB Atlas serves the integration tests too
 
 ## Environment variables
 
-See `.env.example` (every variable is documented there and validated at startup by `src/config`). Important ones: `MONGODB_URI`, `JWT_ACCESS_SECRET` (required, 16+ chars, in production), `SCHOOL_EMAIL_DOMAINS` (students must register with one of these), `CORS_ORIGINS`, `CLIENT_BUILD_DIR` (optionally serve the React build).
+See `.env.example` (every variable is documented there and validated at startup by `src/config`). Important ones: `MONGODB_URI`, `JWT_ACCESS_SECRET` (required, 16+ chars, in production), `SCHOOL_EMAIL_DOMAINS` (customers must register with one of these), `CORS_ORIGINS`, `CLIENT_BUILD_DIR` (optionally serve the React build).
 
 ## Response format
 
@@ -49,7 +51,7 @@ Validation is enforced on the server for every request (`400 VALIDATION_ERROR` w
 
 ## Authentication flow (web and mobile)
 
-1. `POST /api/auth/register` (students) or `POST /api/auth/login` → `{ user, tokens: { accessToken, refreshToken } }`.
+1. `POST /api/auth/register` (customers) or `POST /api/auth/login` → `{ user, tokens: { accessToken, refreshToken } }`.
 2. Send `Authorization: Bearer <accessToken>` (15 min lifetime).
 3. On `401` from an expired access token call `POST /api/auth/refresh { refreshToken }`. Refresh tokens **rotate**: store the new pair every time. Re-using an old refresh token revokes the whole session family.
 4. `POST /api/auth/logout { refreshToken }` revokes it. On React Native keep tokens in `expo-secure-store`; on the web prefer memory plus the refresh token in storage you are comfortable with.
@@ -58,7 +60,7 @@ Suspending a user takes effect immediately (the user is re-loaded on every reque
 
 ## Endpoints (all under `/api`)
 
-**Public:** `GET /health` · `GET /meta/options` (roles, statuses, weekdays, school email domains, password rules) · `POST /auth/register` (students) · `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout`
+**Public:** `GET /health` · `GET /meta/options` (roles, statuses, weekdays, school email domains, password rules) · `POST /auth/register` (customers) · `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout`
 
 **Any signed-in user:** `GET/PATCH /auth/me` · `POST /auth/change-password` · `GET /vendors?q=` and `GET /vendors/:id` (only stores whose owner account is active)
 
@@ -66,13 +68,13 @@ Suspending a user takes effect immediately (the user is re-loaded on every reque
 
 **Vendor menu items (recurring items):** `GET/POST /vendor/menu-items` · `GET/PATCH /vendor/menu-items/:id` · `POST /vendor/menu-items/:id/archive|restore` · `POST /vendor/menu-items/:id/images` (multipart: `image` file + `alt` text; JPEG/PNG/WebP, checked by content, up to `MAX_IMAGES_PER_ITEM`) · `DELETE /vendor/menu-items/:id/images/:imageId`
 
-**Vendor listings:** `POST /vendor/listings` with `source: "menu_item"` (+ `menuItemId`, optional `price`) or `source: "one_off"` (+ `title`, `description`, `price`), plus `quantityTotal`, `pickupStart`, `pickupEnd` (max 12 h) · `GET /vendor/listings?status=active|closed|archived|all` · `GET /vendor/listings/:id` · `PATCH /vendor/listings/:id` (any of `title`, `description`, `price`, `quantityTotal`, and `pickupStart` + `pickupEnd` together) · `POST /vendor/listings/:id/close|reopen|archive|restore`. Editing never goes below the portions already reserved, an archived or ended listing cannot be edited, restoring brings a listing back _closed_, and archived listings stay available as history. The pickup window can only be widened (earlier start or later end), never shortened (`WINDOW_SHORTENING_BLOCKED`), because students may already have seen it and made plans.
+**Vendor listings:** `POST /vendor/listings` with `source: "menu_item"` (+ `menuItemId`, optional `price`) or `source: "one_off"` (+ `title`, `description`, `price`), plus `quantityTotal`, `pickupStart`, `pickupEnd` (max 12 h) · `GET /vendor/listings?status=active|closed|archived|all` · `GET /vendor/listings/:id` · `PATCH /vendor/listings/:id` (any of `title`, `description`, `price`, `quantityTotal`, and `pickupStart` + `pickupEnd` together) · `POST /vendor/listings/:id/close|reopen|archive|restore`. Editing never goes below the portions already reserved, an archived or ended listing cannot be edited, restoring brings a listing back _closed_, and archived listings stay available as history. The pickup window can only be widened (earlier start or later end), never shortened (`WINDOW_SHORTENING_BLOCKED`), because customers may already have seen it and made plans.
 
 **Listing history (audit trail):** `GET /vendor/listings/:id/history` returns the owner's listing history, newest first: created, edited (with `from` and `to` for each changed field), closed, reopened, archived, restored, and who did it. Edits that change nothing and repeated close/archive calls are not recorded. Admins can read the same rows with `GET /admin/audit-logs?entityType=listing&entityId=<id>`; without `entityType` that endpoint lists administrator actions only. Rows are written by the `AuditObserver` from `listing.*` events; the audit log has an `entity` field (`type`, `id`, `label`) for records that are not users, and `actor.role`.
 
-**Students see:** `GET /vendors/:id/listings` (live listings only: open, not ended, portions left). Photos are served as `/uploads/<file>`.
+**Customers see:** `GET /vendors/:id/listings` (live listings only: open, not ended, portions left). Photos are served as `/uploads/<file>`.
 
-**Search and filter offers (students):** `GET /listings` with any of `query (q)` (part of the food or store name), `vendorId`, `maxPrice` (dollars), `pickupFrom` and `pickupTo` (offers whose pickup window overlaps those times), plus `page` and `limit`. Filters combine; results are soonest pickup first and carry the price, portions left, pickup window and the store. Closed, archived, ended and sold-out offers and offers from inactive stores are never returned. `GET /listings/:id` gives one offer's details (404 `OFFER_NOT_FOUND` once it is closed, archived or over; an offer whose last portion just went is still shown as `sold_out`).
+**Search and filter offers (customers):** `GET /listings` with any of `query (q)` (part of the food or store name), `vendorId`, `maxPrice` (dollars), `pickupFrom` and `pickupTo` (offers whose pickup window overlaps those times), plus `page` and `limit`. Filters combine; results are soonest pickup first and carry the price, portions left, pickup window and the store. Closed, archived, ended and sold-out offers and offers from inactive stores are never returned. `GET /listings/:id` gives one offer's details (404 `OFFER_NOT_FOUND` once it is closed, archived or over; an offer whose last portion just went is still shown as `sold_out`).
 
 **Admin:** `GET /admin/users?role=&status=&q=` · `GET /admin/users/:id` · `POST /admin/vendors` (provision a vendor account + store) · `POST /admin/users/:id/approve` · `POST /admin/users/:id/suspend {reason}` · `POST /admin/users/:id/reactivate` · `GET /admin/audit-logs?action=&target=`
 
@@ -80,7 +82,7 @@ Suspending a user takes effect immediately (the user is re-loaded on every reque
 
 | #   | Feature                                                                      | Code                                                                                                                                                                             |
 | --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 1   | Student/vendor accounts with roles                                           | `modules/auth`, `modules/users`, `factories/UserFactory`, `middleware/authenticate                                                                                               | authorize` |
+| 1   | Customer/vendor accounts with roles                                           | `modules/auth`, `modules/users`, `factories/UserFactory`, `middleware/authenticate                                                                                               | authorize` |
 | 2   | Vendor store profiles                                                        | `modules/vendors`                                                                                                                                                                |
 | 12  | Clear validation and consistent errors                                       | Zod validators + `middleware/validate`, `core/errors/ErrorFactory`, `middleware/errorHandler` (every error: `{success:false, error:{code, message, details:[{field,message}]}}`) |
 | –   | Recurring menu items with photos, and listings (from a menu item or one-off) | `modules/menu`, `modules/listings`, `storage/` (StorageFactory), `middleware/uploadImage`, `utils/imageType`                                                                     |
@@ -89,7 +91,7 @@ Suspending a user takes effect immediately (the user is re-loaded on every reque
 ## Design patterns
 
 - **Singleton** – `Config`, `Logger`, `Database`, `EventBus` (`getInstance()`, `reset()` for tests).
-- **Factory** – `ErrorFactory` (typed API errors) and `UserFactory` (student/vendor/admin creation rules).
+- **Factory** – `ErrorFactory` (typed API errors) and `UserFactory` (customer/vendor/admin creation rules).
 - **Observer** – `core/Subject` (exact, `prefix.*` and `*` subscriptions; a failing observer never breaks a request) → `EventBus`. Admin services publish domain events (`admin.vendor.provisioned`, `admin.user.suspended`, …); `AuditObserver` records them without the services knowing about it. Later steps add more observers (e.g. notifications).
 
 ## Structure

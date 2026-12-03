@@ -2,7 +2,7 @@
 
 /** Shared enumerations used by models, validators and presenters. */
 const ROLES = Object.freeze({
-	STUDENT: "student",
+	CUSTOMER: "customer",
 	VENDOR: "vendor",
 	ADMIN: "admin",
 });

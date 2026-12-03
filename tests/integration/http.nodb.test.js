@@ -35,7 +35,7 @@ describe('API without a database connection', () => {
 	test('public meta options feed the client dropdowns', async () => {
 		const res = await http().get('/api/meta/options');
 		expect(res.status).toBe(200);
-		expect(res.body.data.roles).toEqual(['student', 'vendor', 'admin']);
+		expect(res.body.data.roles).toEqual(['customer', 'vendor', 'admin']);
 		expect(res.body.data.schoolEmailDomains).toContain('rdpolytech.ca');
 	});
 

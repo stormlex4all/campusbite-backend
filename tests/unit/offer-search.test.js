@@ -55,13 +55,13 @@ describe('offerService.search', () => {
 		expect(filterUsed().priceCents).toEqual({ $lte: 450 });
 	});
 
-	test('pickup time keeps offers whose window overlaps what the student asked for', async () => {
+	test('pickup time keeps offers whose window overlaps what the customer asked for', async () => {
 		const now = new Date();
 		const from = at(2);
 		const to = at(5);
 		await offerService.search({ pickupFrom: from, pickupTo: to }, now);
-		expect(filterUsed().pickupEnd).toEqual({ $gt: from }); // ends after the student can start
-		expect(filterUsed().pickupStart).toEqual({ $lt: to }); // starts before the student must leave
+		expect(filterUsed().pickupEnd).toEqual({ $gt: from }); // ends after the customer can start
+		expect(filterUsed().pickupStart).toEqual({ $lt: to }); // starts before the customer must leave
 
 		Listing.find.mockClear();
 		await offerService.search({ pickupFrom: at(-5) }, now);
@@ -133,7 +133,7 @@ describe('search query validation', () => {
 });
 
 describe('presentOffer', () => {
-	test('shows what a student needs and nothing a vendor keeps to themselves', () => {
+	test('shows what a customer needs and nothing a vendor keeps to themselves', () => {
 		const o = presentOffer(listing(), cafe);
 		expect(o).toMatchObject({ id: '64b0000000000000000000a1', title: 'Veggie Wrap', price: 4.5, quantityAvailable: 4, state: 'live', store: { id: cafe._id, name: 'Campus Cafe', building: 'Main', counterLocation: 'Counter 2', pickupInstructions: 'Ask for Sam' } });
 		for (const hidden of ['status', 'quantityTotal', 'quantityReserved', 'source', 'menuItemId']) expect(o).not.toHaveProperty(hidden);

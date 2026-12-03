@@ -3,7 +3,7 @@
 /**
  * Seed script.
  *   npm run seed        creates the administrator account (idempotent)
- *   npm run seed:demo   also creates demo vendors, and a demo student (not for production)
+ *   npm run seed:demo   also creates demo vendors, and a demo customer (not for production)
  */
 require('dotenv').config({ quiet: true });
 
@@ -72,8 +72,8 @@ async function seedDemo() {
 	}
 
 	const domain = Config.get().auth.schoolEmailDomains[0];
-	const student = await ensureUser(ROLES.STUDENT, { name: 'Demo Student', email: `student@${domain}`, password: DEMO_PASSWORD });
-	console.log(`Demo student student@${domain} ${student.created ? 'created' : 'already exists'}`);
+	const customer = await ensureUser(ROLES.CUSTOMER, { name: 'Demo Customer', email: `customer@${domain}`, password: DEMO_PASSWORD });
+	console.log(`Demo customer customer@${domain} ${customer.created ? 'created' : 'already exists'}`);
 	console.log(`Demo password for demo accounts: ${DEMO_PASSWORD}`);
 }
 

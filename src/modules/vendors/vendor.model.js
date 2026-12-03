@@ -24,7 +24,7 @@ const vendorSchema = new mongoose.Schema(
 		counterLocation: { type: String, trim: true, maxlength: 120, default: '' },
 		openingHours: { type: [openingHoursSchema], default: [] },
 		pickupInstructions: { type: String, trim: true, maxlength: 300, default: '' },
-		// false while the owner account is pending or suspended: hidden from students
+		// false while the owner account is pending or suspended: hidden from customers
 		isActive: { type: Boolean, default: true, index: true },
 	},
 	baseOptions,

@@ -17,7 +17,7 @@ const offerRoutes = require("../modules/offers/offer.routes");
  * All API routes, mounted under /api by app.js.
  *
  *   Public     /auth/*, /meta/options
- *   Signed in  /vendors, /vendors/:id/listings           (browse stores and what they currently offer)
+ *   Customer   /vendors, /vendors/:id/listings           (browse stores and what they currently offer)
  *              /listings, /listings/:id                  (search and filter offers, offer details)
  *   Vendor     /vendor/profile, /vendor/menu-items, /vendor/listings
  *   Admin      /admin/*
@@ -31,9 +31,11 @@ function buildApiRouter() {
 	// Everything below needs a valid access token
 	router.use(authenticate);
 
-	router.use("/listings", offerRoutes);
-	router.use("/vendors/:id/listings", listingRoutes.storeRouter);
-	router.use("/vendors", vendorRoutes.publicRouter);
+	// What customers browse. Vendors and admins have their own areas below and are refused here.
+	const customers = authorize("customer");
+	router.use("/listings", customers, offerRoutes);
+	router.use("/vendors/:id/listings", customers, listingRoutes.storeRouter);
+	router.use("/vendors", customers, vendorRoutes.publicRouter);
 
 	const vendorPortal = Router();
 	vendorPortal.use(authorize("vendor"), requireVendor);

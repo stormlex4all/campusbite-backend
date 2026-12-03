@@ -6,7 +6,7 @@ const { idParams } = require('../../schemas');
 const controller = require('./vendor.controller');
 const v = require('./vendor.validators');
 
-/** Student-facing store pages: GET /api/vendors, GET /api/vendors/:id (any signed-in user). */
+/** Customer-facing store pages: GET /api/vendors, GET /api/vendors/:id (customers only). */
 const publicRouter = Router();
 publicRouter.get('/', validate({ query: v.listQuery }), controller.list);
 publicRouter.get('/:id', validate({ params: idParams }), controller.get);

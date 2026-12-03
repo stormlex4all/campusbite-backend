@@ -11,7 +11,7 @@ const Listing = require('../listings/listing.model');
 const STORE_FIELDS = 'storeName building counterLocation pickupInstructions';
 
 /**
- * Offers are listings a student can still act on: open, pickup window not over, portions left,
+ * Offers are listings a customer can still act on: open, pickup window not over, portions left,
  * and the store's account active. Closed, ended, sold out and archived listings never appear.
  */
 const offerService = {

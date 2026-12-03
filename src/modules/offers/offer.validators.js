@@ -6,7 +6,7 @@ const { z, objectId, optionalQuery, pagination } = require('../../schemas');
  * Search and filter offers. Every filter is optional and they combine (all must match):
  *  - q:          part of the food name or the store name
  *  - vendorId:   one store
- *  - maxPrice:   the most the student wants to pay for one portion, in dollars
+ *  - maxPrice:   the most the customer wants to pay for one portion, in dollars
  *  - pickupFrom / pickupTo: "I can collect between these times": offers whose pickup window overlaps
  */
 const searchQuery = z

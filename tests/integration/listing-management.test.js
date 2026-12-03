@@ -1,7 +1,7 @@
 'use strict';
 
 const { startDb, stopDb, clearDb } = require('../helpers/db');
-const { http, bearer, registerStudent, createAdmin, provisionVendor } = require('../helpers/api');
+const { http, bearer, registerCustomer, createAdmin, provisionVendor } = require('../helpers/api');
 const Listing = require('../../src/modules/listings/listing.model');
 
 beforeAll(startDb);
@@ -14,8 +14,8 @@ async function setup() {
 	const admin = await createAdmin();
 	const vendor = await provisionVendor(admin);
 	const other = await provisionVendor(admin);
-	const student = await registerStudent();
-	return { vendor, other, student };
+	const customer = await registerCustomer();
+	return { vendor, other, customer };
 }
 const createListing = async (vendor, body = {}) =>
 	(
@@ -26,17 +26,17 @@ const createListing = async (vendor, body = {}) =>
 	).body.data;
 const edit = (vendor, id, body) => http().patch(`/api/vendor/listings/${id}`).set(bearer(vendor.token)).send(body);
 const post = (vendor, id, action) => http().post(`/api/vendor/listings/${id}/${action}`).set(bearer(vendor.token));
-const studentSees = async (vendor, student) => (await http().get(`/api/vendors/${vendor.vendorId}/listings`).set(bearer(student.token))).body.data;
+const customerSees = async (vendor, customer) => (await http().get(`/api/vendors/${vendor.vendorId}/listings`).set(bearer(customer.token))).body.data;
 
 describe('editing a listing', () => {
 	test('changes name, description, price and pickup window', async () => {
-		const { vendor, student } = await setup();
+		const { vendor, customer } = await setup();
 		const listing = await createListing(vendor);
 		const res = await edit(vendor, listing.id, { title: 'Spicy Wrap', description: 'Now spicy', price: 4.25, pickupStart: hours(2), pickupEnd: hours(5) });
 		expect(res.status).toBe(200);
 		expect(res.body.data).toMatchObject({ id: listing.id, title: 'Spicy Wrap', description: 'Now spicy', price: 4.25, quantityTotal: 10, quantityAvailable: 10, state: 'live' });
 		expect(new Date(res.body.data.pickupStart).getTime()).toBeGreaterThan(new Date(listing.pickupStart).getTime());
-		expect((await studentSees(vendor, student))[0]).toMatchObject({ title: 'Spicy Wrap', price: 4.25 });
+		expect((await customerSees(vendor, customer))[0]).toMatchObject({ title: 'Spicy Wrap', price: 4.25 });
 	});
 
 	test('editing a listing from a menu item does not change the menu item', async () => {
@@ -63,8 +63,8 @@ describe('editing a listing', () => {
 		expect((await edit(vendor, listing.id, { quantityTotal: 4 })).body.data).toMatchObject({ quantityTotal: 4, quantityAvailable: 0 }); // exactly what is reserved
 	});
 
-	test('rejects bad input, a window in the past, other vendors and students', async () => {
-		const { vendor, other, student } = await setup();
+	test('rejects bad input, a window in the past, other vendors and customers', async () => {
+		const { vendor, other, customer } = await setup();
 		const listing = await createListing(vendor);
 		expect((await edit(vendor, listing.id, {})).status).toBe(400);
 		expect((await edit(vendor, listing.id, { pickupStart: hours(1) })).status).toBe(400);
@@ -75,18 +75,18 @@ describe('editing a listing', () => {
 		expect(past.body.error.code).toBe('PICKUP_WINDOW_IN_PAST');
 
 		expect((await edit(other, listing.id, { title: 'Stolen' })).status).toBe(404);
-		expect((await edit(student, listing.id, { title: 'Nope' })).status).toBe(403);
+		expect((await edit(customer, listing.id, { title: 'Nope' })).status).toBe(403);
 		expect((await http().patch(`/api/vendor/listings/${listing.id}`).send({ title: 'Nope' })).status).toBe(401);
 		expect((await http().get(`/api/vendor/listings/${listing.id}`).set(bearer(vendor.token))).body.data.title).toBe('Veggie Wrap');
 	});
 
 	test('a closed listing can be edited and stays closed; an ended listing cannot be edited', async () => {
-		const { vendor, student } = await setup();
+		const { vendor, customer } = await setup();
 		const listing = await createListing(vendor);
 		await post(vendor, listing.id, 'close');
 		const res = await edit(vendor, listing.id, { price: 2 });
 		expect(res.body.data).toMatchObject({ price: 2, status: 'closed', state: 'closed' });
-		expect(await studentSees(vendor, student)).toHaveLength(0);
+		expect(await customerSees(vendor, customer)).toHaveLength(0);
 
 		await Listing.updateOne({ _id: listing.id }, { pickupStart: new Date(Date.now() - 7200 * 1000), pickupEnd: new Date(Date.now() - 3600 * 1000) });
 		const ended = await edit(vendor, listing.id, { price: 1 });
@@ -96,16 +96,16 @@ describe('editing a listing', () => {
 });
 
 describe('archiving a listing', () => {
-	test('hides it from students and the default list, keeps it in history, and can be restored', async () => {
-		const { vendor, other, student } = await setup();
+	test('hides it from customers and the default list, keeps it in history, and can be restored', async () => {
+		const { vendor, other, customer } = await setup();
 		const listing = await createListing(vendor);
-		expect(await studentSees(vendor, student)).toHaveLength(1);
+		expect(await customerSees(vendor, customer)).toHaveLength(1);
 
 		const archived = await post(vendor, listing.id, 'archive');
 		expect(archived.status).toBe(200);
 		expect(archived.body.data).toMatchObject({ status: 'archived', state: 'archived' });
 		expect((await post(vendor, listing.id, 'archive')).status).toBe(200); // repeating is fine
-		expect(await studentSees(vendor, student)).toHaveLength(0);
+		expect(await customerSees(vendor, customer)).toHaveLength(0);
 
 		const list = (status) => http().get(`/api/vendor/listings?status=${status}`).set(bearer(vendor.token));
 		expect((await http().get('/api/vendor/listings').set(bearer(vendor.token))).body.data).toHaveLength(0);
@@ -117,10 +117,10 @@ describe('archiving a listing', () => {
 
 		const restored = await post(vendor, listing.id, 'restore');
 		expect(restored.body.data).toMatchObject({ status: 'closed', state: 'closed' }); // comes back closed, not live
-		expect(await studentSees(vendor, student)).toHaveLength(0);
+		expect(await customerSees(vendor, customer)).toHaveLength(0);
 		expect((await post(vendor, listing.id, 'restore')).status).toBe(200);
 		expect((await post(vendor, listing.id, 'reopen')).body.data.state).toBe('live');
-		expect(await studentSees(vendor, student)).toHaveLength(1);
+		expect(await customerSees(vendor, customer)).toHaveLength(1);
 	});
 
 	test('an archived listing cannot be edited, closed or reopened until it is restored', async () => {

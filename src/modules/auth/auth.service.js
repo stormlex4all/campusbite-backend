@@ -15,7 +15,7 @@ const getDummyHash = () => (dummyHash ||= passwordHasher.hash('not-a-real-passwo
 
 const authService = {
 	async register({ name, email, password }, meta) {
-		const user = await UserFactory.create(ROLES.STUDENT, { name, email, password });
+		const user = await UserFactory.create(ROLES.CUSTOMER, { name, email, password });
 		try {
 			await user.save();
 		} catch (err) {
