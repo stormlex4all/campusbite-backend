@@ -10,6 +10,7 @@ const Database = require("./core/Database");
 const requestLogger = require("./middleware/requestLogger");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
 const buildApiRouter = require("./routes");
+const photoRouter = require("./modules/photos/photo.routes");
 
 /**
  * Application factory: builds the Express app without starting a server or opening a database
@@ -37,18 +38,22 @@ function createApp() {
 		}),
 	);
 	// Uploaded menu photos. Random file names, images only, long cache; allowed to load from the web app's origin.
-	app.use(
-		config.uploads.publicPath,
-		express.static(config.uploads.dir, {
-			index: false,
-			dotfiles: "deny",
-			fallthrough: false,
-			maxAge: "7d",
-			immutable: true,
-			setHeaders: (res) =>
-				res.set("Cross-Origin-Resource-Policy", "cross-origin"),
-		}),
-	);
+	if (config.uploads.driver === "local") {
+		app.use(
+			config.uploads.publicPath,
+			express.static(config.uploads.dir, {
+				index: false,
+				dotfiles: "deny",
+				fallthrough: false,
+				maxAge: "7d",
+				immutable: true,
+				setHeaders: (res) =>
+					res.set("Cross-Origin-Resource-Policy", "cross-origin"),
+			}),
+		);
+	} else {
+		app.use(config.uploads.publicPath, photoRouter); // photos stored in MongoDB
+	}
 	app.use(express.json({ limit: "100kb" }));
 	app.use(requestLogger);
 

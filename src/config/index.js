@@ -2,19 +2,23 @@
 
 const path = require("path");
 const { z } = require("zod");
+const {
+	NODE_ENV,
+	USE_TRANSACTIONS,
+	IMAGE_STORAGE,
+	LOG_LEVEL,
+} = require("../constants");
 
 const DEV_ACCESS_SECRET = "dev-only-access-secret-change-me";
 
 const envSchema = z.object({
-	NODE_ENV: z
-		.enum(["development", "test", "production"])
-		.default("development"),
+	NODE_ENV: z.enum(Object.values(NODE_ENV)).default("development"),
 	PORT: z.coerce.number().int().min(0).max(65535).default(4000),
 	MONGODB_URI: z
 		.string()
 		.min(1)
 		.default("mongodb://127.0.0.1:27017/campusbite"),
-	USE_TRANSACTIONS: z.enum(["auto", "true", "false"]).default("auto"),
+	USE_TRANSACTIONS: z.enum(Object.values(USE_TRANSACTIONS)).default("auto"),
 
 	JWT_ACCESS_SECRET: z
 		.string()
@@ -33,13 +37,15 @@ const envSchema = z.object({
 		),
 	CLIENT_BUILD_DIR: z.string().optional(),
 
+	// "mongo" keeps photos in the database; "local" uses UPLOAD_DIR. We chose mongo for now since our deployment uses free tier services
+	IMAGE_STORAGE: z.enum(Object.values(IMAGE_STORAGE)).default("mongo"),
 	UPLOAD_DIR: z.string().default("./uploads"),
+	// Photos are shrunk to fit inside this many pixels (longest side) before they are stored.
+	IMAGE_MAX_SIDE: z.coerce.number().int().min(400).max(4000).default(1200),
 	MAX_IMAGE_MB: z.coerce.number().min(0.1).max(10).default(2),
 	MAX_IMAGES_PER_ITEM: z.coerce.number().int().min(1).max(10).default(4),
 
-	LOG_LEVEL: z
-		.enum(["debug", "info", "warn", "error", "silent"])
-		.default("info"),
+	LOG_LEVEL: z.enum(Object.values(LOG_LEVEL)).default("info"),
 });
 
 const csv = (value) =>
@@ -130,7 +136,8 @@ class Config {
 				: null,
 		};
 		this.uploads = {
-			driver: "local",
+			driver: v.IMAGE_STORAGE,
+			maxSide: v.IMAGE_MAX_SIDE,
 			dir: path.resolve(v.UPLOAD_DIR),
 			publicPath: "/uploads", // images are served from <api origin>/uploads/<key>
 			maxBytes: Math.round(v.MAX_IMAGE_MB * 1024 * 1024),
