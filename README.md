@@ -16,20 +16,20 @@ npm run seed:demo           # optional: two demo vendors and a student (password
 npm run dev                 # http://localhost:4000/api/health
 ```
 
-You need a MongoDB: local `mongod`, Docker, or MongoDB Atlas (we will use Atlas for now).
+We used MongoDB Atlas (free tier).
 For multi-document transactions use a replica set (Atlas already is one; locally, a single-node replica set is enough).
 On a standalone `mongod` the API still works: stock is protected by atomic conditional updates with compensation. `USE_TRANSACTIONS=auto` detects which mode applies.
 
 ## Scripts
 
-| Script | What it does |
-|---|---|
-| `npm start` / `npm run dev` | run the API (dev uses nodemon) |
-| `npm run seed`, `npm run seed:demo` | create the admin / demo data |
-| `npm test` | all tests (needs MongoDB, see below) |
-| `npm run test:unit` | unit tests only, no database needed |
+| Script                              | What it does                         |
+| ----------------------------------- | ------------------------------------ |
+| `npm start` / `npm run dev`         | run the API (dev uses nodemon)       |
+| `npm run seed`, `npm run seed:demo` | create the admin / demo data         |
+| `npm test`                          | all tests (needs MongoDB, see below) |
+| `npm run test:unit`                 | unit tests only, no database needed  |
 
-Integration tests need a running MongoDB. Put its address in `TEST_MONGODB_URI`.
+Same MongoDB Atlas serves the integration tests too
 
 ## Environment variables
 
@@ -73,19 +73,19 @@ Suspending a user takes effect immediately (the user is re-loaded on every reque
 
 ## Features in this step
 
-| # | Feature | Code |
-|---|---|---|
-| 1 | Student/vendor accounts with roles | `modules/auth`, `modules/users`, `factories/UserFactory`, `middleware/authenticate|authorize` |
-| 2 | Vendor store profiles | `modules/vendors` |
-| 12 | Clear validation and consistent errors | Zod validators + `middleware/validate`, `core/errors/ErrorFactory`, `middleware/errorHandler` (every error: `{success:false, error:{code, message, details:[{field,message}]}}`) |
-| – | Recurring menu items with photos, and listings (from a menu item or one-off) | `modules/menu`, `modules/listings`, `storage/` (StorageFactory), `middleware/uploadImage`, `utils/imageType` |
-| 13 | Admin panel (approve, suspend, reactivate, audit log) | `modules/admin`, `observers/AuditObserver` |
+| #   | Feature                                                                      | Code                                                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 1   | Student/vendor accounts with roles                                           | `modules/auth`, `modules/users`, `factories/UserFactory`, `middleware/authenticate                                                                                               | authorize` |
+| 2   | Vendor store profiles                                                        | `modules/vendors`                                                                                                                                                                |
+| 12  | Clear validation and consistent errors                                       | Zod validators + `middleware/validate`, `core/errors/ErrorFactory`, `middleware/errorHandler` (every error: `{success:false, error:{code, message, details:[{field,message}]}}`) |
+| –   | Recurring menu items with photos, and listings (from a menu item or one-off) | `modules/menu`, `modules/listings`, `storage/` (StorageFactory), `middleware/uploadImage`, `utils/imageType`                                                                     |
+| 13  | Admin panel (approve, suspend, reactivate, audit log)                        | `modules/admin`, `observers/AuditObserver`                                                                                                                                       |
 
 ## Design patterns
 
-* **Singleton** – `Config`, `Logger`, `Database`, `EventBus` (`getInstance()`, `reset()` for tests).
-* **Factory** – `ErrorFactory` (typed API errors) and `UserFactory` (student/vendor/admin creation rules).
-* **Observer** – `core/Subject` (exact, `prefix.*` and `*` subscriptions; a failing observer never breaks a request) → `EventBus`. Admin services publish domain events (`admin.vendor.provisioned`, `admin.user.suspended`, …); `AuditObserver` records them without the services knowing about it. Later steps add more observers (e.g. notifications).
+- **Singleton** – `Config`, `Logger`, `Database`, `EventBus` (`getInstance()`, `reset()` for tests).
+- **Factory** – `ErrorFactory` (typed API errors) and `UserFactory` (student/vendor/admin creation rules).
+- **Observer** – `core/Subject` (exact, `prefix.*` and `*` subscriptions; a failing observer never breaks a request) → `EventBus`. Admin services publish domain events (`admin.vendor.provisioned`, `admin.user.suspended`, …); `AuditObserver` records them without the services knowing about it. Later steps add more observers (e.g. notifications).
 
 ## Structure
 
@@ -106,11 +106,11 @@ Layering: routes → validators → controller (HTTP only) → service (business
 
 ## Notes for the React and React Native clients
 
-* CORS is an allow-list (`CORS_ORIGINS`); native apps are not affected by CORS. For a phone on your LAN use your machine's IP as the API base URL, not `localhost`.
-* `GET /api/meta/options` lets both clients build forms from server-side lists so they never drift.
-* Show `error.message` to users; use `error.details[].field` to mark the matching form field and `error.code` for logic.
+- CORS is an allow-list (`CORS_ORIGINS`); native apps are not affected by CORS. For a phone on your LAN use your machine's IP as the API base URL, not `localhost`.
+- `GET /api/meta/options` lets both clients build forms from server-side lists so they never drift.
+- Show `error.message` to users; use `error.details[].field` to mark the matching form field and `error.code` for logic.
 
 ## Menu items, photos and listings
 
-* A **menu item** is a recurring product the vendor saves once (name, usual price, up to 4 photos). A **listing** is one offer for one pickup window. It is created from a menu item (name, description, price and photos are **copied**, so later edits never change an existing listing) or as a one-off.
-* Photos: stored on disk under `UPLOAD_DIR` with random names (`MAX_IMAGE_MB`, default 2 MB). The file type is read from the file's first bytes, not from its name or the browser's type. Storage sits behind `StorageFactory`, so a cloud driver can replace the local one. The per-item limit is enforced atomically in the database; a file whose database update fails is removed again. Removing a photo from a menu item keeps the file while a listing still uses it.
+- A **menu item** is a recurring product the vendor saves once (name, usual price, up to 4 photos). A **listing** is one offer for one pickup window. It is created from a menu item (name, description, price and photos are **copied**, so later edits never change an existing listing) or as a one-off.
+- Photos: `IMAGE_STORAGE=mongo` (default) keeps them in the `photos` collection of MongoDB, so they survive restarts and redeploys on hosts with a temporary disk such as Render's free tier; `IMAGE_STORAGE=local` writes files under `UPLOAD_DIR` instead. Both use random names and are served from `/uploads/<key>` (long cache, `ETag`/304 for database storage). Uploads are limited by `MAX_IMAGE_MB` (default 2) and `MAX_IMAGES_PER_ITEM`; the type is read from the file's first bytes, then the photo is rotated upright, shrunk to fit `IMAGE_MAX_SIDE` pixels (default 1200) and re-encoded, which also removes EXIF metadata such as GPS location. Storage sits behind `StorageFactory`, so a cloud driver (Cloudinary, S3) can replace these later with one new class and one `case`. The per-item limit is enforced atomically in the database; a photo whose database update fails is removed again. Removing a photo from a menu item keeps it while a listing still uses it. To move photos you already have on disk into MongoDB (keeping their names): `node scripts/migrate-images-to-mongo.js`. To go the other way (switch to `IMAGE_STORAGE=local`): `node scripts/export-images-from-mongo.js` writes the photos from MongoDB to files under `UPLOAD_DIR` with the same names.

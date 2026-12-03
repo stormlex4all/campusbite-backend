@@ -4,6 +4,7 @@ const Config = require('../../config');
 const ErrorFactory = require('../../core/errors/ErrorFactory');
 const StorageFactory = require('../../storage/StorageFactory');
 const { detectImageType } = require('../../utils/imageType');
+const { processImage } = require('../../utils/imageProcess');
 const { toCents } = require('../../utils/money');
 const { MENU_ITEM_STATUSES } = require('../../constants');
 const MenuItem = require('./menuItem.model');
@@ -84,8 +85,16 @@ const menuService = {
       throw ErrorFactory.unprocessable('This file is not a supported image. Use a JPEG, PNG or WebP photo.', { code: 'UNSUPPORTED_IMAGE_TYPE' });
     }
 
+    // Shrink, fix rotation and strip hidden metadata (such as GPS location). Fails for broken files.
+    let processed;
+    try {
+      processed = await processImage(file.buffer, type);
+    } catch {
+      throw ErrorFactory.unprocessable('This image could not be read. Try another photo.', { code: 'UNSUPPORTED_IMAGE_TYPE' });
+    }
+
     const storage = StorageFactory.imageStorage();
-    const key = await storage.save(file.buffer, type.ext);
+    const key = await storage.save(processed, type.ext);
     try {
       const updated = await MenuItem.findOneAndUpdate(
         { _id: item._id, status: MENU_ITEM_STATUSES.ACTIVE, $expr: { $lt: [{ $size: '$images' }, maxImagesPerItem] } },

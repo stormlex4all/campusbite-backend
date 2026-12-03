@@ -1,16 +1,16 @@
-'use strict';
+"use strict";
 
-const { Router } = require('express');
-const authenticate = require('../middleware/authenticate');
-const authorize = require('../middleware/authorize');
-const requireVendor = require('../modules/vendors/requireVendor');
+const { Router } = require("express");
+const authenticate = require("../middleware/authenticate");
+const authorize = require("../middleware/authorize");
+const requireVendor = require("../modules/vendors/requireVendor");
 
-const authRoutes = require('../modules/auth/auth.routes');
-const metaRoutes = require('../modules/meta/meta.routes');
-const vendorRoutes = require('../modules/vendors/vendor.routes');
-const adminRoutes = require('../modules/admin/admin.routes');
-const menuRoutes = require('../modules/menu/menu.routes');
-const listingRoutes = require('../modules/listings/listing.routes');
+const authRoutes = require("../modules/auth/auth.routes");
+const metaRoutes = require("../modules/meta/meta.routes");
+const vendorRoutes = require("../modules/vendors/vendor.routes");
+const adminRoutes = require("../modules/admin/admin.routes");
+const menuRoutes = require("../modules/menu/menu.routes");
+const listingRoutes = require("../modules/listings/listing.routes");
 
 /**
  * All API routes, mounted under /api by app.js.
@@ -21,27 +21,28 @@ const listingRoutes = require('../modules/listings/listing.routes');
  *   Admin      /admin/*
  */
 function buildApiRouter() {
-  const router = Router();
+	const router = Router();
 
-  router.use('/auth', authRoutes);
-  router.use('/meta', metaRoutes);
+	router.use("/auth", authRoutes);
+	router.use("/meta", metaRoutes);
 
-  // Everything below needs a valid access token
-  router.use(authenticate);
+	// Everything below needs a valid access token
+	router.use(authenticate);
 
-  router.use('/vendors/:id/listings', listingRoutes.storeRouter);
-  router.use('/vendors', vendorRoutes.publicRouter);
+	router.use("/vendors/:id/listings", listingRoutes.storeRouter);
+	router.use("/vendors", vendorRoutes.publicRouter);
 
-  const vendorPortal = Router();
-  vendorPortal.use(authorize('vendor'), requireVendor);
-  vendorPortal.use('/profile', vendorRoutes.profileRouter);
-  vendorPortal.use('/menu-items', menuRoutes);
-  vendorPortal.use('/listings', listingRoutes.vendorRouter);
-  router.use('/vendor', vendorPortal);
+	const vendorPortal = Router();
+	vendorPortal.use(authorize("vendor"), requireVendor);
+	vendorPortal.use("/profile", vendorRoutes.profileRouter);
+	vendorPortal.use("/menu-items", menuRoutes);
+	vendorPortal.use("/listings", listingRoutes.vendorRouter);
 
-  router.use('/admin', adminRoutes);
+	router.use("/vendor", vendorPortal);
 
-  return router;
+	router.use("/admin", adminRoutes);
+
+	return router;
 }
 
 module.exports = buildApiRouter;

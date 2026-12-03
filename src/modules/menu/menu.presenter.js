@@ -5,7 +5,8 @@ const { fromCents } = require('../../utils/money');
 
 /** API shape of an image: where to load it and how to describe it. */
 function presentImage(image, fallbackAlt) {
-  return { id: String(image._id), url: `${Config.get().uploads.publicPath}/${image.key}`, alt: image.alt || fallbackAlt };
+  // Listing photos are copies without their own _id, so fall back to the (unique) storage key.
+  return { id: image._id ? String(image._id) : image.key, url: `${Config.get().uploads.publicPath}/${image.key}`, alt: image.alt || fallbackAlt };
 }
 
 function presentMenuItem(item) {

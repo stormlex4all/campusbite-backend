@@ -15,6 +15,7 @@ const path = require('path');
 const uploadDir = path.join(os.tmpdir(), `campusbite_uploads_${dbName}`);
 
 Object.assign(process.env, {
+  IMAGE_STORAGE: 'local', // photo-mongo.test.js switches to database storage for itself
   UPLOAD_DIR: uploadDir,
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',
