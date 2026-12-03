@@ -54,11 +54,11 @@ describe('AuditObserver', () => {
 		const subject = new Subject();
 		new AuditObserver().subscribeTo(subject);
 		await subject.notify({ name: 'listing.updated', payload: { actor: { id: 'a', name: 'Val', email: 'v@x', role: 'vendor' }, entity: { type: 'listing', id: 'l1', label: 'Wrap' }, details: { changes: { price: { from: 5, to: 4 } } } } });
-		await subject.notify({ name: 'admin.user.approved', payload: { actor: { id: 'a', name: 'Ada', email: 'a@x', role: 'admin' }, target: { id: 'u', name: 'U', email: 'u@x', role: 'student' }, details: {} } });
+		await subject.notify({ name: 'admin.user.approved', payload: { actor: { id: 'a', name: 'Ada', email: 'a@x', role: 'admin' }, target: { id: 'u', name: 'U', email: 'u@x', role: 'customer' }, details: {} } });
 		await subject.notify({ name: 'reservation.created', payload: {} });
 		expect(AuditLog.create).toHaveBeenCalledTimes(2);
 		expect(AuditLog.create.mock.calls[0][0]).toMatchObject({ action: 'listing.updated', actor: { role: 'vendor' }, entity: { type: 'listing', id: 'l1', label: 'Wrap' }, target: undefined });
-		expect(AuditLog.create.mock.calls[1][0]).toMatchObject({ action: 'admin.user.approved', target: { role: 'student' }, entity: undefined });
+		expect(AuditLog.create.mock.calls[1][0]).toMatchObject({ action: 'admin.user.approved', target: { role: 'customer' }, entity: undefined });
 	});
 });
 

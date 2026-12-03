@@ -18,7 +18,7 @@ vendorRouter.post('/:id/reopen', validate({ params: idParams }), controller.reop
 vendorRouter.post('/:id/archive', validate({ params: idParams }), controller.archive);
 vendorRouter.post('/:id/restore', validate({ params: idParams }), controller.restore);
 
-/** What students see on a store page: GET /api/vendors/:id/listings (any signed-in user). */
+/** What customers see on a store page: GET /api/vendors/:id/listings (customers only). */
 const storeRouter = Router({ mergeParams: true });
 storeRouter.get('/', validate({ params: idParams, query: v.storeListingsQuery }), controller.listForStore);
 

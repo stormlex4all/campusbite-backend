@@ -1,7 +1,7 @@
 {
 	"name": "campusbite-backend",
 	"version": "1.0.0",
-	"description": "CampusBite REST API: a surplus food marketplace for campus vendors and students (Node.js, Express, MongoDB). Serves the React web app and the React Native mobile app.",
+	"description": "CampusBite REST API: a surplus food marketplace for campus vendors and customers (Node.js, Express, MongoDB). Serves the React web app and the React Native mobile app.",
 	"main": "src/server.js",
 	"private": true,
 	"engines": {
@@ -12,6 +12,7 @@
 		"dev": "nodemon src/server.js",
 		"seed": "node scripts/seed.js",
 		"seed:demo": "node scripts/seed.js --demo",
+		"rename-student-role": "node scripts/rename-student-role.js",
 		"migrate-to-mongo": "node scripts/migrate-images-to-mongo.js",
 		"migrate-from-mongo": "node scripts/export-images-from-mongo.js",
 		"test": "./node_modules/.bin/jest --runInBand",

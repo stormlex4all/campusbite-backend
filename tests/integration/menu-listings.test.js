@@ -6,7 +6,7 @@ const { startDb, stopDb, clearDb } = require("../helpers/db");
 const {
 	http,
 	bearer,
-	registerStudent,
+	registerCustomer,
 	createAdmin,
 	provisionVendor,
 } = require("../helpers/api");
@@ -30,8 +30,8 @@ async function setup() {
 	const admin = await createAdmin();
 	const vendor = await provisionVendor(admin);
 	const other = await provisionVendor(admin);
-	const student = await registerStudent();
-	return { admin, vendor, other, student };
+	const customer = await registerCustomer();
+	return { admin, vendor, other, customer };
 }
 const createItem = (v, body = {}) =>
 	http()
@@ -56,7 +56,7 @@ const uploadedFiles = () =>
 
 describe("menu items", () => {
 	test("vendor creates, lists, updates; duplicates and other vendors are handled", async () => {
-		const { vendor, other, student } = await setup();
+		const { vendor, other, customer } = await setup();
 		const c = await createItem(vendor);
 		expect(c.status).toBe(201);
 		expect(c.body.data).toMatchObject({
@@ -102,7 +102,7 @@ describe("menu items", () => {
 			(
 				await http()
 					.get("/api/vendor/menu-items")
-					.set(bearer(student.token))
+					.set(bearer(customer.token))
 			).status,
 		).toBe(403);
 		expect((await http().get("/api/vendor/menu-items")).status).toBe(401);
@@ -233,7 +233,7 @@ describe("menu item photos", () => {
 
 describe("listings", () => {
 	test("from a menu item: copies details and photos, defaults price, survives menu edits and photo removal", async () => {
-		const { vendor, student } = await setup();
+		const { vendor, customer } = await setup();
 		const id = (await createItem(vendor)).body.data.id;
 		const withImg = await upload(vendor, id);
 		const imgId = withImg.body.data.images[0].id;
@@ -291,7 +291,7 @@ describe("listings", () => {
 				pickupEnd: hours(2),
 			});
 		expect(override.body.data.price).toBe(3);
-		expect(student).toBeTruthy();
+		expect(customer).toBeTruthy();
 	});
 
 	test("one-off listing, validation and window rules", async () => {
@@ -375,8 +375,8 @@ describe("listings", () => {
 		).toBe(400);
 	});
 
-	test("cannot use another vendor's menu item; close/reopen; students see only live listings", async () => {
-		const { vendor, other, student } = await setup();
+	test("cannot use another vendor's menu item; close/reopen; customers see only live listings", async () => {
+		const { vendor, other, customer } = await setup();
 		const id = (await createItem(other)).body.data.id;
 		const win = {
 			quantityTotal: 2,
@@ -399,7 +399,7 @@ describe("listings", () => {
 		const pub = () =>
 			http()
 				.get(`/api/vendors/${vendor.vendorId}/listings`)
-				.set(bearer(student.token));
+				.set(bearer(customer.token));
 		expect((await pub()).body.data).toHaveLength(1);
 
 		expect(
@@ -445,7 +445,7 @@ describe("listings", () => {
 			(
 				await http()
 					.get("/api/vendors/000000000000000000000000/listings")
-					.set(bearer(student.token))
+					.set(bearer(customer.token))
 			).status,
 		).toBe(404);
 	});

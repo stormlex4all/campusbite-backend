@@ -92,7 +92,7 @@ const listingService = {
 	 *  - Reservations keep the price and pickup details they were made with (they store their own copy), so
 	 *    editing a listing never changes an existing reservation.
 	 *  - Once portions are reserved, the pickup window can only be widened (earlier start or later end), never
-	 *    shortened, because students reserved for that window. The check is part of the atomic update too.
+	 *    shortened, because customers reserved for that window. The check is part of the atomic update too.
 	 *  - Every real change is recorded in the audit log (what changed, from and to, and who did it).
 	 */
 	async update(vendor, id, body, actor, now = new Date()) {
@@ -145,7 +145,7 @@ const listingService = {
 		throw ErrorFactory.conflict('This listing was just changed by someone else. Reload it and try again.', { code: 'LISTING_CHANGED' });
 	},
 
-	/** Close early (stops showing to students). Idempotent. */
+	/** Close early (stops showing to customers). Idempotent. */
 	async close(vendor, id, actor) {
 		const listing = await listingService.getOwned(vendor, id);
 		if (listing.status === LISTING_STATUSES.ARCHIVED) throw archivedError();
@@ -172,7 +172,7 @@ const listingService = {
 	},
 
 	/**
-	 * Move a listing out of the way: hidden from students and from the vendor's default list, but kept for
+	 * Move a listing out of the way: hidden from customers and from the vendor's default list, but kept for
 	 * history (reservations on it keep their price and pickup details). Idempotent.
 	 */
 	async archive(vendor, id, actor) {
@@ -208,7 +208,7 @@ const listingService = {
 		return { items, meta: pageMeta(total, window) };
 	},
 
-	/** What students can see for a store: live listings only, soonest pickup first. */
+	/** What customers can see for a store: live listings only, soonest pickup first. */
 	async listLiveForStore(storeId, { page, limit }, now = new Date()) {
 		const store = await Vendor.findOne({ _id: storeId, isActive: true });
 		if (!store) throw ErrorFactory.notFound('Store');

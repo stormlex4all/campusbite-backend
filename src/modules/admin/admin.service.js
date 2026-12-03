@@ -24,7 +24,7 @@ async function loadUser(id) {
 const publish = (name, actor, target, details) =>
 	EventBus.getInstance().publish(name, { actor: snapshot(actor), target: snapshot(target), details });
 
-/** Feature 13: administrators manage vendor and student accounts. Every action is audited via events. */
+/** Feature 13: administrators manage vendor and customer accounts. Every action is audited via events. */
 const adminService = {
 	async listUsers({ role, status, q, page, limit }) {
 		const filter = {};

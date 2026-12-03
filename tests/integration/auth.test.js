@@ -1,7 +1,7 @@
 'use strict';
 
 const { startDb, stopDb, clearDb } = require('../helpers/db');
-const { http, bearer, registerStudent, login, createAdmin, provisionVendor, PASSWORD } = require('../helpers/api');
+const { http, bearer, registerCustomer, login, createAdmin, provisionVendor, PASSWORD } = require('../helpers/api');
 
 beforeAll(startDb);
 afterAll(stopDb);
@@ -12,7 +12,7 @@ describe('auth', () => {
 		const res = await http().post('/api/auth/register').send({ name: 'Sam', email: 'sam@rdpolytech.ca', password: PASSWORD });
 		expect(res.status).toBe(201);
 		expect(res.body.success).toBe(true);
-		expect(res.body.data.user).toMatchObject({ email: 'sam@rdpolytech.ca', role: 'student' });
+		expect(res.body.data.user).toMatchObject({ email: 'sam@rdpolytech.ca', role: 'customer' });
 		expect(JSON.stringify(res.body)).not.toMatch(/passwordHash/);
 		expect(res.body.data.tokens.accessToken).toBeTruthy();
 		expect(res.body.data.tokens.refreshToken).toBeTruthy();
@@ -23,7 +23,7 @@ describe('auth', () => {
 		expect(bad.status).toBe(422);
 		expect(bad.body.error.code).toBe('EMAIL_DOMAIN_NOT_ALLOWED');
 
-		await registerStudent({ email: 'dup@rdpolytech.ca' });
+		await registerCustomer({ email: 'dup@rdpolytech.ca' });
 		const dup = await http().post('/api/auth/register').send({ name: 'Sam', email: 'DUP@rdpolytech.ca', password: PASSWORD });
 		expect(dup.status).toBe(409);
 
@@ -34,7 +34,7 @@ describe('auth', () => {
 	});
 
 	test('login works, wrong password and unknown email give the same message', async () => {
-		const s = await registerStudent();
+		const s = await registerCustomer();
 		expect((await login(s.email)).status).toBe(200);
 		const wrong = await login(s.email, 'Wrong12345');
 		const unknown = await login('nobody@rdpolytech.ca', 'Wrong12345');
@@ -46,13 +46,13 @@ describe('auth', () => {
 	test('protected routes need a valid token', async () => {
 		expect((await http().get('/api/auth/me')).status).toBe(401);
 		expect((await http().get('/api/auth/me').set(bearer('garbage'))).status).toBe(401);
-		const s = await registerStudent();
+		const s = await registerCustomer();
 		const me = await http().get('/api/auth/me').set(bearer(s.token));
 		expect(me.status).toBe(200);
 	});
 
 	test('refresh rotates the token; reusing an old one revokes the whole family', async () => {
-		const s = await registerStudent();
+		const s = await registerCustomer();
 		const r1 = await http().post('/api/auth/refresh').send({ refreshToken: s.refreshToken });
 		expect(r1.status).toBe(200);
 		const next = r1.body.data.tokens.refreshToken;
@@ -66,14 +66,14 @@ describe('auth', () => {
 	});
 
 	test('logout revokes the refresh token', async () => {
-		const s = await registerStudent();
+		const s = await registerCustomer();
 		const out = await http().post('/api/auth/logout').send({ refreshToken: s.refreshToken });
 		expect(out.status).toBe(204);
 		expect((await http().post('/api/auth/refresh').send({ refreshToken: s.refreshToken })).status).toBe(401);
 	});
 
 	test('change password requires the current one and invalidates old sessions', async () => {
-		const s = await registerStudent();
+		const s = await registerCustomer();
 		const wrong = await http().post('/api/auth/change-password').set(bearer(s.token)).send({ currentPassword: 'Nope12345', newPassword: 'NewPass123' });
 		expect(wrong.status).toBeGreaterThanOrEqual(400);
 		const ok = await http().post('/api/auth/change-password').set(bearer(s.token)).send({ currentPassword: PASSWORD, newPassword: 'NewPass123' });
@@ -82,8 +82,8 @@ describe('auth', () => {
 		expect((await login(s.email, 'NewPass123')).status).toBe(200);
 	});
 
-	test('role checks: student cannot use vendor or admin routes', async () => {
-		const s = await registerStudent();
+	test('role checks: customer cannot use vendor or admin routes', async () => {
+		const s = await registerCustomer();
 		expect((await http().get('/api/vendor/profile').set(bearer(s.token))).status).toBe(403);
 		expect((await http().get('/api/admin/users').set(bearer(s.token))).status).toBe(403);
 	});
@@ -126,10 +126,10 @@ describe('admin (feature 13)', () => {
 });
 
 describe('vendor store profiles (feature 2)', () => {
-	test('vendor reads and edits own profile with validation; students browse active stores only', async () => {
+	test('vendor reads and edits own profile with validation; customers browse active stores only', async () => {
 		const admin = await createAdmin();
 		const vendor = await provisionVendor(admin);
-		const student = await registerStudent();
+		const customer = await registerCustomer();
 
 		const mine = await http().get('/api/vendor/profile').set(bearer(vendor.token));
 		expect(mine.status).toBe(200);
@@ -153,16 +153,16 @@ describe('vendor store profiles (feature 2)', () => {
 		expect(bad.body.error.details.map((d) => d.field)).toEqual(expect.arrayContaining(['storeName']));
 		expect((await http().patch('/api/vendor/profile').set(bearer(vendor.token)).send({})).status).toBe(400);
 
-		const list = await http().get('/api/vendors?q=renamed').set(bearer(student.token));
+		const list = await http().get('/api/vendors?q=renamed').set(bearer(customer.token));
 		expect(list.body.data).toHaveLength(1);
-		const one = await http().get(`/api/vendors/${vendor.vendorId}`).set(bearer(student.token));
+		const one = await http().get(`/api/vendors/${vendor.vendorId}`).set(bearer(customer.token));
 		expect(one.status).toBe(200);
 
-		// students cannot edit store profiles; suspended stores disappear from the public list
-		expect((await http().patch('/api/vendor/profile').set(bearer(student.token)).send({ storeName: 'Hack' })).status).toBe(403);
+		// customers cannot edit store profiles; suspended stores disappear from the public list
+		expect((await http().patch('/api/vendor/profile').set(bearer(customer.token)).send({ storeName: 'Hack' })).status).toBe(403);
 		await http().post(`/api/admin/users/${vendor.id}/suspend`).set(bearer(admin.token)).send({ reason: 'test suspension' });
-		expect((await http().get('/api/vendors').set(bearer(student.token))).body.data).toHaveLength(0);
-		expect((await http().get(`/api/vendors/${vendor.vendorId}`).set(bearer(student.token))).status).toBe(404);
+		expect((await http().get('/api/vendors').set(bearer(customer.token))).body.data).toHaveLength(0);
+		expect((await http().get(`/api/vendors/${vendor.vendorId}`).set(bearer(customer.token))).status).toBe(404);
 	});
 });
 
@@ -191,7 +191,7 @@ describe('admin user management (feature 13)', () => {
 	test('list/filter users, view one, guard rails on suspension, audit filters', async () => {
 		const admin = await createAdmin();
 		const vendor = await provisionVendor(admin);
-		const student = await registerStudent();
+		const customer = await registerCustomer();
 
 		const all = await http().get('/api/admin/users').set(bearer(admin.token));
 		expect(all.body.meta.total).toBe(3);
@@ -204,12 +204,12 @@ describe('admin user management (feature 13)', () => {
 		expect(self.status).toBe(403);
 		expect(self.body.error.code).toBe('CANNOT_SUSPEND_SELF');
 
-		await http().post(`/api/admin/users/${student.id}/suspend`).set(bearer(admin.token)).send({ reason: 'Spam account' });
-		const twice = await http().post(`/api/admin/users/${student.id}/suspend`).set(bearer(admin.token)).send({ reason: 'Spam account' });
+		await http().post(`/api/admin/users/${customer.id}/suspend`).set(bearer(admin.token)).send({ reason: 'Spam account' });
+		const twice = await http().post(`/api/admin/users/${customer.id}/suspend`).set(bearer(admin.token)).send({ reason: 'Spam account' });
 		expect(twice.body.error.code).toBe('ALREADY_SUSPENDED');
 		expect((await http().post(`/api/admin/users/${vendor.id}/reactivate`).set(bearer(admin.token))).body.error.code).toBe('NOT_SUSPENDED');
 
-		const logs = await http().get(`/api/admin/audit-logs?action=admin.user.suspended&target=${student.id}`).set(bearer(admin.token));
+		const logs = await http().get(`/api/admin/audit-logs?action=admin.user.suspended&target=${customer.id}`).set(bearer(admin.token));
 		expect(logs.body.data).toHaveLength(1);
 		expect(logs.body.data[0]).toMatchObject({ action: 'admin.user.suspended', actor: { email: admin.email } });
 	});

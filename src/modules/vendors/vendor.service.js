@@ -6,7 +6,7 @@ const { toPageWindow, pageMeta } = require('../../utils/pagination');
 const Vendor = require('./vendor.model');
 
 const vendorService = {
-	/** Students browse participating stores (only stores whose owner account is active). */
+	/** Customers browse participating stores (only stores whose owner account is active). */
 	async listPublic({ q, page, limit }) {
 		const window = toPageWindow({ page, limit });
 		const filter = { isActive: true };

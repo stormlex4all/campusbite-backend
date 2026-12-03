@@ -1,7 +1,7 @@
 'use strict';
 
 const { startDb, stopDb, clearDb } = require('../helpers/db');
-const { http, bearer, registerStudent, createAdmin, provisionVendor } = require('../helpers/api');
+const { http, bearer, registerCustomer, createAdmin, provisionVendor } = require('../helpers/api');
 const Listing = require('../../src/modules/listings/listing.model');
 
 beforeAll(startDb);
@@ -14,8 +14,8 @@ async function setup() {
 	const admin = await createAdmin();
 	const vendor = await provisionVendor(admin);
 	const other = await provisionVendor(admin);
-	const student = await registerStudent();
-	return { admin, vendor, other, student };
+	const customer = await registerCustomer();
+	return { admin, vendor, other, customer };
 }
 const createListing = async (vendor, body = {}) =>
 	(
@@ -69,10 +69,10 @@ describe('listing history', () => {
 	});
 
 	test('only the owner can read it', async () => {
-		const { vendor, other, student } = await setup();
+		const { vendor, other, customer } = await setup();
 		const listing = await createListing(vendor);
 		expect((await history(other, listing.id)).status).toBe(404);
-		expect((await http().get(`/api/vendor/listings/${listing.id}/history`).set(bearer(student.token))).status).toBe(403);
+		expect((await http().get(`/api/vendor/listings/${listing.id}/history`).set(bearer(customer.token))).status).toBe(403);
 		expect((await http().get(`/api/vendor/listings/${listing.id}/history`)).status).toBe(401);
 	});
 });
