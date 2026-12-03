@@ -10,7 +10,7 @@ const { ROLES, USER_STATUSES } = require('../constants');
  * -----------------------------
  * Builds an *unsaved* User for each role. Every role has its own creation rules:
  *
- *   student  - must use a configured school email domain, active immediately
+ *   customer - must use a configured email domain (school email for now), active immediately
  *   vendor   - provisioned by the team; pending until approved (or active when provisioned as approved)
  *   admin    - created by the seed script / another admin
  *
@@ -18,13 +18,13 @@ const { ROLES, USER_STATUSES } = require('../constants');
  */
 class UserFactory {
 	static #creators = {
-		[ROLES.STUDENT]: UserFactory.#student,
+		[ROLES.CUSTOMER]: UserFactory.#customer,
 		[ROLES.VENDOR]: UserFactory.#vendor,
 		[ROLES.ADMIN]: UserFactory.#admin,
 	};
 
 	/**
-	 * @param {'student'|'vendor'|'admin'} role
+	 * @param {'customer'|'vendor'|'admin'} role
 	 * @param {{name: string, email: string, password: string, status?: string}} input
 	 */
 	static async create(role, input) {
@@ -45,7 +45,7 @@ class UserFactory {
 		};
 	}
 
-	static async #student(input) {
+	static async #customer(input) {
 		const email = String(input.email).trim().toLowerCase();
 		const domains = Config.get().auth.schoolEmailDomains;
 		const domain = email.split('@')[1];
@@ -55,7 +55,7 @@ class UserFactory {
 				{ code: 'EMAIL_DOMAIN_NOT_ALLOWED' },
 			);
 		}
-		return UserFactory.#base(ROLES.STUDENT, input, USER_STATUSES.ACTIVE);
+		return UserFactory.#base(ROLES.CUSTOMER, input, USER_STATUSES.ACTIVE);
 	}
 
 	static async #vendor(input) {
