@@ -1,0 +1,29 @@
+'use strict';
+
+const { fromCents } = require('../../utils/money');
+const { presentImage } = require('../menu/menu.presenter');
+const { stateOf } = require('../listings/listing.presenter');
+
+/** What a student needs to decide: the food, price, portions left, pickup window and where to collect it. */
+function presentOffer(listing, store, now = new Date()) {
+	return {
+		id: String(listing._id),
+		title: listing.title,
+		description: listing.description,
+		price: fromCents(listing.priceCents),
+		quantityAvailable: listing.quantityAvailable,
+		pickupStart: listing.pickupStart,
+		pickupEnd: listing.pickupEnd,
+		state: stateOf(listing, now), // 'live' or 'sold_out' (the only states a student can see)
+		images: listing.images.map((img) => presentImage(img, listing.title)),
+		store: {
+			id: String(store._id),
+			name: store.storeName,
+			building: store.building,
+			counterLocation: store.counterLocation || '',
+			pickupInstructions: store.pickupInstructions || '',
+		},
+	};
+}
+
+module.exports = { presentOffer };

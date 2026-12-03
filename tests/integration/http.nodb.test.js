@@ -20,6 +20,11 @@ describe('API without a database connection', () => {
 		expect(res.body.success).toBe(false);
 	});
 
+	test('searching offers needs a signed-in user', async () => {
+		expect((await http().get('/api/listings?q=wrap')).status).toBe(401);
+		expect((await http().get('/api/listings/64b000000000000000000001')).status).toBe(401);
+	});
+
 	test('validation runs before the database is touched', async () => {
 		const res = await http().post('/api/auth/login').send({});
 		expect(res.status).toBe(400);

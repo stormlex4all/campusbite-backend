@@ -1,6 +1,6 @@
 # CampusBite – Node.js backend API
 
-REST API for **CampusBite**, a surplus-food marketplace for students of one college.
+REST API for **CampusBite**, a surplus-food marketplace for students and vendors of Red deer polytechnic.
 It is the single backend for the **React web app** and **React Native (Expo) app** that will be built later, and can optionally serve the built React app itself.
 
 > **Current scope (step 1 of the build): features 1, 2, 12 and 13 only** – accounts and roles, vendor store profiles, clear validation, and the admin panel. Listings, reservations, notifications, QR pickup and the vendor summary (features 3–11, 14) are added in later steps.
@@ -66,11 +66,13 @@ Suspending a user takes effect immediately (the user is re-loaded on every reque
 
 **Vendor menu items (recurring items):** `GET/POST /vendor/menu-items` · `GET/PATCH /vendor/menu-items/:id` · `POST /vendor/menu-items/:id/archive|restore` · `POST /vendor/menu-items/:id/images` (multipart: `image` file + `alt` text; JPEG/PNG/WebP, checked by content, up to `MAX_IMAGES_PER_ITEM`) · `DELETE /vendor/menu-items/:id/images/:imageId`
 
-**Vendor listings:** `POST /vendor/listings` with `source: "menu_item"` (+ `menuItemId`, optional `price`) or `source: "one_off"` (+ `title`, `description`, `price`), plus `quantityTotal`, `pickupStart`, `pickupEnd` (max 12 h) · `GET /vendor/listings?status=active|closed|archived|all` · `GET /vendor/listings/:id` · `PATCH /vendor/listings/:id` (any of `title`, `description`, `price`, `quantityTotal`, and `pickupStart` + `pickupEnd` together) · `POST /vendor/listings/:id/close|reopen|archive|restore`. Editing never goes below the portions already reserved, an archived or ended listing cannot be edited, restoring brings a listing back *closed*, and archived listings stay available as history. Once portions are reserved the pickup window can only be widened (earlier start or later end), never shortened (`WINDOW_SHORTENING_BLOCKED`).
+**Vendor listings:** `POST /vendor/listings` with `source: "menu_item"` (+ `menuItemId`, optional `price`) or `source: "one_off"` (+ `title`, `description`, `price`), plus `quantityTotal`, `pickupStart`, `pickupEnd` (max 12 h) · `GET /vendor/listings?status=active|closed|archived|all` · `GET /vendor/listings/:id` · `PATCH /vendor/listings/:id` (any of `title`, `description`, `price`, `quantityTotal`, and `pickupStart` + `pickupEnd` together) · `POST /vendor/listings/:id/close|reopen|archive|restore`. Editing never goes below the portions already reserved, an archived or ended listing cannot be edited, restoring brings a listing back _closed_, and archived listings stay available as history. The pickup window can only be widened (earlier start or later end), never shortened (`WINDOW_SHORTENING_BLOCKED`), because students may already have seen it and made plans.
 
 **Listing history (audit trail):** `GET /vendor/listings/:id/history` returns the owner's listing history, newest first: created, edited (with `from` and `to` for each changed field), closed, reopened, archived, restored, and who did it. Edits that change nothing and repeated close/archive calls are not recorded. Admins can read the same rows with `GET /admin/audit-logs?entityType=listing&entityId=<id>`; without `entityType` that endpoint lists administrator actions only. Rows are written by the `AuditObserver` from `listing.*` events; the audit log has an `entity` field (`type`, `id`, `label`) for records that are not users, and `actor.role`.
 
 **Students see:** `GET /vendors/:id/listings` (live listings only: open, not ended, portions left). Photos are served as `/uploads/<file>`.
+
+**Search and filter offers (students):** `GET /listings` with any of `query (q)` (part of the food or store name), `vendorId`, `maxPrice` (dollars), `pickupFrom` and `pickupTo` (offers whose pickup window overlaps those times), plus `page` and `limit`. Filters combine; results are soonest pickup first and carry the price, portions left, pickup window and the store. Closed, archived, ended and sold-out offers and offers from inactive stores are never returned. `GET /listings/:id` gives one offer's details (404 `OFFER_NOT_FOUND` once it is closed, archived or over; an offer whose last portion just went is still shown as `sold_out`).
 
 **Admin:** `GET /admin/users?role=&status=&q=` · `GET /admin/users/:id` · `POST /admin/vendors` (provision a vendor account + store) · `POST /admin/users/:id/approve` · `POST /admin/users/:id/suspend {reason}` · `POST /admin/users/:id/reactivate` · `GET /admin/audit-logs?action=&target=`
 

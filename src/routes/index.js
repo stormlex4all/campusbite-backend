@@ -11,12 +11,14 @@ const vendorRoutes = require("../modules/vendors/vendor.routes");
 const adminRoutes = require("../modules/admin/admin.routes");
 const menuRoutes = require("../modules/menu/menu.routes");
 const listingRoutes = require("../modules/listings/listing.routes");
+const offerRoutes = require("../modules/offers/offer.routes");
 
 /**
  * All API routes, mounted under /api by app.js.
  *
  *   Public     /auth/*, /meta/options
  *   Signed in  /vendors, /vendors/:id/listings           (browse stores and what they currently offer)
+ *              /listings, /listings/:id                  (search and filter offers, offer details)
  *   Vendor     /vendor/profile, /vendor/menu-items, /vendor/listings
  *   Admin      /admin/*
  */
@@ -29,6 +31,7 @@ function buildApiRouter() {
 	// Everything below needs a valid access token
 	router.use(authenticate);
 
+	router.use("/listings", offerRoutes);
 	router.use("/vendors/:id/listings", listingRoutes.storeRouter);
 	router.use("/vendors", vendorRoutes.publicRouter);
 
