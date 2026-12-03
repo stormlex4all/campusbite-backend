@@ -10,14 +10,14 @@ const registered = new WeakMap();
  * @returns {() => void} unsubscribe everything
  */
 function registerObservers(bus = EventBus.getInstance()) {
-  if (registered.has(bus)) return registered.get(bus);
-  const offs = [new AuditObserver().subscribeTo(bus)];
-  const unregister = () => {
-    offs.forEach((off) => off());
-    registered.delete(bus);
-  };
-  registered.set(bus, unregister);
-  return unregister;
+	if (registered.has(bus)) return registered.get(bus);
+	const offs = [new AuditObserver().subscribeTo(bus)];
+	const unregister = () => {
+		offs.forEach((off) => off());
+		registered.delete(bus);
+	};
+	registered.set(bus, unregister);
+	return unregister;
 }
 
 module.exports = { registerObservers };

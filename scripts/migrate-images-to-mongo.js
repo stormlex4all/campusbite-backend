@@ -17,26 +17,26 @@ const { KEY_PATTERN } = require('../src/storage/MongoImageStorage');
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 async function main() {
-  const { db, uploads } = Config.get();
-  if (!fs.existsSync(uploads.dir)) return console.log(`Nothing to copy: ${uploads.dir} does not exist.`);
-  await mongoose.connect(db.uri);
-  let copied = 0;
-  let skipped = 0;
-  for (const name of fs.readdirSync(uploads.dir)) {
-    if (!KEY_PATTERN.test(name)) continue;
-    if (await Photo.exists({ key: name })) {
-      skipped += 1;
-      continue;
-    }
-    const data = fs.readFileSync(path.join(uploads.dir, name));
-    await Photo.create({ key: name, contentType: MIME[name.split('.').pop()], size: data.length, data });
-    copied += 1;
-  }
-  console.log(`Copied ${copied} photo(s), skipped ${skipped} already in MongoDB.`);
-  await mongoose.disconnect();
+	const { db, uploads } = Config.get();
+	if (!fs.existsSync(uploads.dir)) return console.log(`Nothing to copy: ${uploads.dir} does not exist.`);
+	await mongoose.connect(db.uri);
+	let copied = 0;
+	let skipped = 0;
+	for (const name of fs.readdirSync(uploads.dir)) {
+		if (!KEY_PATTERN.test(name)) continue;
+		if (await Photo.exists({ key: name })) {
+			skipped += 1;
+			continue;
+		}
+		const data = fs.readFileSync(path.join(uploads.dir, name));
+		await Photo.create({ key: name, contentType: MIME[name.split('.').pop()], size: data.length, data });
+		copied += 1;
+	}
+	console.log(`Copied ${copied} photo(s), skipped ${skipped} already in MongoDB.`);
+	await mongoose.disconnect();
 }
 
 main().catch((err) => {
-  console.error(err);
-  process.exit(1);
+	console.error(err);
+	process.exit(1);
 });

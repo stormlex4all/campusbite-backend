@@ -11,8 +11,11 @@ const vendorRouter = Router();
 vendorRouter.get('/', validate({ query: v.listQuery }), controller.listMine);
 vendorRouter.post('/', validate({ body: v.createBody }), controller.create);
 vendorRouter.get('/:id', validate({ params: idParams }), controller.getMine);
+vendorRouter.patch('/:id', validate({ params: idParams, body: v.updateBody }), controller.update);
 vendorRouter.post('/:id/close', validate({ params: idParams }), controller.close);
 vendorRouter.post('/:id/reopen', validate({ params: idParams }), controller.reopen);
+vendorRouter.post('/:id/archive', validate({ params: idParams }), controller.archive);
+vendorRouter.post('/:id/restore', validate({ params: idParams }), controller.restore);
 
 /** What students see on a store page: GET /api/vendors/:id/listings (any signed-in user). */
 const storeRouter = Router({ mergeParams: true });

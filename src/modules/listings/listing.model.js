@@ -5,8 +5,8 @@ const { LISTING_SOURCES, LISTING_STATUSES } = require('../../constants');
 const { baseOptions } = require('../../utils/schemaOptions');
 
 const imageSchema = new mongoose.Schema(
-  { key: { type: String, required: true }, alt: { type: String, trim: true, maxlength: 140, default: '' } },
-  { _id: false },
+	{ key: { type: String, required: true }, alt: { type: String, trim: true, maxlength: 140, default: '' } },
+	{ _id: false },
 );
 
 /**
@@ -16,21 +16,21 @@ const imageSchema = new mongoose.Schema(
  *  - source "one_off":   an item entered as it comes, without a saved menu item.
  */
 const listingSchema = new mongoose.Schema(
-  {
-    vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor', required: true, index: true },
-    source: { type: String, enum: Object.values(LISTING_SOURCES), required: true },
-    menuItem: { type: mongoose.Schema.Types.ObjectId, ref: 'MenuItem', default: null },
-    title: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
-    description: { type: String, trim: true, maxlength: 500, default: '' },
-    priceCents: { type: Number, required: true, min: 1, max: 100000 },
-    quantityTotal: { type: Number, required: true, min: 1, max: 500 },
-    quantityAvailable: { type: Number, required: true, min: 0 },
-    pickupStart: { type: Date, required: true },
-    pickupEnd: { type: Date, required: true },
-    images: { type: [imageSchema], default: [] },
-    status: { type: String, enum: Object.values(LISTING_STATUSES), default: LISTING_STATUSES.ACTIVE, index: true },
-  },
-  baseOptions,
+	{
+		vendor: { type: mongoose.Schema.Types.ObjectId, ref: 'Vendor', required: true, index: true },
+		source: { type: String, enum: Object.values(LISTING_SOURCES), required: true },
+		menuItem: { type: mongoose.Schema.Types.ObjectId, ref: 'MenuItem', default: null },
+		title: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
+		description: { type: String, trim: true, maxlength: 500, default: '' },
+		priceCents: { type: Number, required: true, min: 1, max: 100000 },
+		quantityTotal: { type: Number, required: true, min: 1, max: 500 },
+		quantityAvailable: { type: Number, required: true, min: 0 },
+		pickupStart: { type: Date, required: true },
+		pickupEnd: { type: Date, required: true },
+		images: { type: [imageSchema], default: [] },
+		status: { type: String, enum: Object.values(LISTING_STATUSES), default: LISTING_STATUSES.ACTIVE, index: true },
+	},
+	baseOptions,
 );
 
 listingSchema.index({ vendor: 1, pickupStart: -1 });

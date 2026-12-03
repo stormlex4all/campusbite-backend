@@ -43,7 +43,11 @@ const LISTING_SOURCES = Object.freeze({
 	MENU_ITEM: "menu_item",
 	ONE_OFF: "one_off",
 });
-const LISTING_STATUSES = Object.freeze({ ACTIVE: "active", CLOSED: "closed" });
+const LISTING_STATUSES = Object.freeze({
+	ACTIVE: "active",
+	CLOSED: "closed",
+	ARCHIVED: "archived",
+});
 
 const WEEKDAYS = Object.freeze([
 	"monday",

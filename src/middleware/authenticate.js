@@ -12,16 +12,16 @@ const { assertAccountUsable } = require('../modules/users/user.policy');
  * immediately, not when the token expires.
  */
 const authenticate = asyncHandler(async (req, res, next) => {
-  const [scheme, token] = String(req.headers.authorization || '').split(' ');
-  if (scheme?.toLowerCase() !== 'bearer' || !token) throw ErrorFactory.unauthorized('Authentication required.');
+	const [scheme, token] = String(req.headers.authorization || '').split(' ');
+	if (scheme?.toLowerCase() !== 'bearer' || !token) throw ErrorFactory.unauthorized('Authentication required.');
 
-  const payload = tokenService.verifyAccessToken(token);
-  const user = await User.findById(payload.sub);
-  if (!user) throw ErrorFactory.unauthorized('Invalid authentication token.', { code: 'INVALID_TOKEN' });
-  assertAccountUsable(user);
+	const payload = tokenService.verifyAccessToken(token);
+	const user = await User.findById(payload.sub);
+	if (!user) throw ErrorFactory.unauthorized('Invalid authentication token.', { code: 'INVALID_TOKEN' });
+	assertAccountUsable(user);
 
-  req.user = user;
-  next();
+	req.user = user;
+	next();
 });
 
 module.exports = authenticate;

@@ -11,9 +11,9 @@ const created = (res, data, meta) => res.status(201).json(envelope(data, meta));
 const noContent = (res) => res.status(204).end();
 
 function envelope(data, meta) {
-  const body = { success: true, data };
-  if (meta !== undefined) body.meta = meta;
-  return body;
+	const body = { success: true, data };
+	if (meta !== undefined) body.meta = meta;
+	return body;
 }
 
 module.exports = { ok, created, noContent };
