@@ -68,7 +68,7 @@ const LISTING_STATUSES = Object.freeze({
 	ARCHIVED: "archived",
 });
 
-/** A reservation is active until it is collected, cancelled or missed. Only "active" is used until pickup and cancellation are built. */
+/** A reservation is active until it is collected, cancelled or missed. Customers can cancel (Feature 7); collected and missed come with pickup verification. */
 const RESERVATION_STATUSES = Object.freeze({
 	ACTIVE: "active",
 	CANCELLED: "cancelled",

@@ -27,6 +27,7 @@ const reservationSchema = new mongoose.Schema(
 			instructions: { type: String, default: '' },
 		},
 		pickupCode: { type: String, required: true, unique: true },
+		cancelledAt: { type: Date, default: null },
 		status: { type: String, enum: Object.values(RESERVATION_STATUSES), default: RESERVATION_STATUSES.ACTIVE, index: true },
 	},
 	baseOptions,
