@@ -1,9 +1,10 @@
 'use strict';
 
 const { fromCents } = require('../../utils/money');
+const { RESERVATION_STATUSES } = require('../../constants');
 
 /** What a customer sees for their reservation: what they agreed to, where to collect it, and the pickup code. */
-function presentReservation(r) {
+function presentReservation(r, now = new Date()) {
 	return {
 		id: String(r._id),
 		listingId: String(r.listing),
@@ -21,6 +22,9 @@ function presentReservation(r) {
 		},
 		pickupCode: r.pickupCode,
 		status: r.status,
+		canCancel: r.status === RESERVATION_STATUSES.ACTIVE && r.pickupEnd > now, // a customer can cancel until the pickup window ends
+		cancelUntil: r.pickupEnd,
+		cancelledAt: r.cancelledAt || null,
 		payment: 'at_pickup', // the customer pays at the counter
 		createdAt: r.createdAt,
 	};

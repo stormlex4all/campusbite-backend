@@ -7,7 +7,7 @@ const EVENTS = require('../../core/events');
 const { toCents } = require('../../utils/money');
 const { toPageWindow, pageMeta } = require('../../utils/pagination');
 const { generatePickupCode } = require('../../utils/pickupCode');
-const { LISTING_STATUSES, DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
+const { LISTING_STATUSES, RESERVATION_STATUSES, DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
 const Listing = require('../listings/listing.model');
 const Vendor = require('../vendors/vendor.model');
 const Reservation = require('./reservation.model');
@@ -80,6 +80,35 @@ async function explainFailure(listingId, quantity, termsMatch, now) {
 	return ErrorFactory.conflict('This offer was just changed. Please try again.', { code: 'LISTING_CHANGED' });
 }
 
+const cutoffPassed = (pickupEnd) =>
+	ErrorFactory.conflict('This reservation can no longer be cancelled, because its pickup window has ended.', {
+		code: 'CANCELLATION_CUTOFF_PASSED',
+		details: [{ field: 'pickupEnd', message: 'The pickup window has ended.', pickupEnd }],
+	});
+
+const notCancellable = (status) =>
+	ErrorFactory.conflict(`This reservation is ${status}, so it cannot be cancelled.`, { code: 'RESERVATION_NOT_CANCELLABLE', details: [{ field: 'status', message: `It is ${status}.`, status }] });
+
+/** Flip the reservation to cancelled and give its portions back, both or neither (see cancel). */
+async function release(reservation, now, session) {
+	const opts = session ? { session } : {};
+	const cancelled = await Reservation.findOneAndUpdate(
+		{ _id: reservation._id, customer: reservation.customer, status: RESERVATION_STATUSES.ACTIVE, pickupEnd: { $gt: now } },
+		{ $set: { status: RESERVATION_STATUSES.CANCELLED, cancelledAt: now } },
+		{ new: true, ...opts },
+	);
+	if (!cancelled) return null; // someone else got there first, or the cutoff passed: the caller explains
+	try {
+		// Only the portions come back. The listing's status is left alone, so a closed listing stays closed.
+		await Listing.updateOne({ _id: reservation.listing }, { $inc: { quantityAvailable: reservation.quantity } }, opts);
+	} catch (err) {
+		// Without a transaction nothing rolls the status back, so undo it ourselves.
+		if (!session) await Reservation.updateOne({ _id: reservation._id }, { $set: { status: RESERVATION_STATUSES.ACTIVE, cancelledAt: null } });
+		throw err;
+	}
+	return cancelled;
+}
+
 const reservationService = {
 	/**
 	 * Reserve `quantity` portions for the customer. The stock update is ONE atomic conditional update that also
@@ -128,6 +157,36 @@ const reservationService = {
 			details: { quantity, total: reservation.totalCents / 100, listingId: String(listing._id), vendorId: String(listing.vendor) },
 		});
 		return reservation;
+	},
+
+	/**
+	 * Cancel the customer's own active reservation any time before its pickup window ends (before and during the
+	 * window), so food nobody will collect goes back on offer instead of going to waste.
+	 * The status change is an atomic conditional update (active -> cancelled), and the portions are put back in the
+	 * same transaction, so they are restored exactly once: a repeated or simultaneous request finds the reservation
+	 * already cancelled, changes nothing and returns it as it is. The listing's own status is never touched, so a
+	 * closed listing stays closed.
+	 */
+	async cancel(customer, id, now = new Date()) {
+		const reservation = await reservationService.getMine(customer, id);
+		if (reservation.status === RESERVATION_STATUSES.CANCELLED) return reservation; // repeating the request is harmless
+		if (reservation.status !== RESERVATION_STATUSES.ACTIVE) throw notCancellable(reservation.status);
+		if (reservation.pickupEnd <= now) throw cutoffPassed(reservation.pickupEnd);
+
+		const cancelled = await Database.getInstance().withTransaction((session) => release(reservation, now, session));
+		if (!cancelled) {
+			const fresh = await reservationService.getMine(customer, id);
+			if (fresh.status === RESERVATION_STATUSES.CANCELLED) return fresh; // a simultaneous request won; nothing more to do
+			if (fresh.status !== RESERVATION_STATUSES.ACTIVE) throw notCancellable(fresh.status);
+			throw cutoffPassed(fresh.pickupEnd);
+		}
+
+		await EventBus.getInstance().publish(EVENTS.RESERVATION_CANCELLED, {
+			actor: { id: String(customer._id), name: customer.name, email: customer.email, role: customer.role },
+			entity: { type: 'reservation', id: String(cancelled._id), label: cancelled.title },
+			details: { quantity: cancelled.quantity, listingId: String(cancelled.listing), vendorId: String(cancelled.vendor), customerId: String(customer._id) },
+		});
+		return cancelled;
 	},
 
 	/** The customer's own reservations, newest first. */

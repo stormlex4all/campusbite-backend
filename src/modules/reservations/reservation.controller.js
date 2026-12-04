@@ -12,7 +12,11 @@ module.exports = {
 
 	listMine: asyncHandler(async (req, res) => {
 		const { items, meta } = await reservationService.listMine(req.user, req.valid.query);
-		ok(res, items.map(presentReservation), meta);
+		ok(res, items.map((r) => presentReservation(r)), meta);
+	}),
+
+	cancel: asyncHandler(async (req, res) => {
+		ok(res, presentReservation(await reservationService.cancel(req.user, req.valid.params.id)));
 	}),
 
 	getMine: asyncHandler(async (req, res) => {
