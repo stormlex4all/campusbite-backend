@@ -14,4 +14,5 @@ module.exports = Object.freeze({
 	LISTING_RESTORED: 'listing.restored',
 	RESERVATION_CREATED: 'reservation.created',
 	RESERVATION_CANCELLED: 'reservation.cancelled',
+	RESERVATION_COLLECTED: 'reservation.collected',
 });
