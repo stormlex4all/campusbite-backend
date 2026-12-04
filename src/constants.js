@@ -75,8 +75,8 @@ const RESERVATION_STATUSES = Object.freeze({
 	COLLECTED: "collected",
 	MISSED: "missed",
 });
-/** The most portions one reservation can take, so one customer cannot hold a whole listing. */
-const MAX_RESERVATION_QUANTITY = 10;
+/** How many portions one customer can reserve at once unless the vendor sets another limit on the listing. */
+const DEFAULT_MAX_PER_RESERVATION = 10;
 
 const WEEKDAYS = Object.freeze([
 	"monday",
@@ -97,7 +97,7 @@ module.exports = {
 	DIETARY_TAGS,
 	DIETARY_TAG_LABELS,
 	RESERVATION_STATUSES,
-	MAX_RESERVATION_QUANTITY,
+	DEFAULT_MAX_PER_RESERVATION,
 	WEEKDAYS,
 	NODE_ENV,
 	USE_TRANSACTIONS,

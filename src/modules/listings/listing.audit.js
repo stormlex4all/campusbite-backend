@@ -2,6 +2,7 @@
 
 const EventBus = require('../../core/EventBus');
 const { fromCents } = require('../../utils/money');
+const { DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
 
 /** The fields that are recorded, in the form a person reads them (dollars, ISO dates, sorted tags). */
 const FIELDS = {
@@ -9,6 +10,7 @@ const FIELDS = {
 	description: (l) => l.description,
 	price: (l) => fromCents(l.priceCents),
 	quantityTotal: (l) => l.quantityTotal,
+	maxPerReservation: (l) => l.maxPerReservation ?? DEFAULT_MAX_PER_RESERVATION,
 	dietaryTags: (l) => [...(l.dietary?.tags || [])].sort(), // food information is recorded too: it is what customers rely on
 	allergenNotes: (l) => l.dietary?.allergenNotes || '',
 	pickupStart: (l) => new Date(l.pickupStart).toISOString(),

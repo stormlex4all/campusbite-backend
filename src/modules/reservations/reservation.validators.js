@@ -1,7 +1,7 @@
 'use strict';
 
 const { z, objectId, optionalQuery, pagination, price, isoDate } = require('../../schemas');
-const { RESERVATION_STATUSES, MAX_RESERVATION_QUANTITY } = require('../../constants');
+const { RESERVATION_STATUSES } = require('../../constants');
 
 /**
  * Reserve portions. `expected` is the price and pickup window the customer saw on screen; the server only
@@ -13,7 +13,7 @@ const createBody = z.object({
 		.number({ required_error: 'Choose how many portions', invalid_type_error: 'Portions must be a number' })
 		.int('Portions must be a whole number')
 		.min(1, 'Choose at least 1 portion')
-		.max(MAX_RESERVATION_QUANTITY, `You can reserve at most ${MAX_RESERVATION_QUANTITY} portions at once`),
+		.max(200, 'Choose 200 portions or fewer'), // the vendor's own limit for the offer is checked by the service
 	expected: z.object(
 		{ price, pickupStart: isoDate, pickupEnd: isoDate },
 		{ required_error: 'The price and pickup window you saw are required' },

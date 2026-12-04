@@ -90,6 +90,16 @@ describe('reserve', () => {
 		await expect(service.reserve(customer, body())).rejects.toMatchObject({ code: 'NOT_ENOUGH_PORTIONS', details: [expect.objectContaining({ available: 1 })] });
 	});
 
+	test('the vendor\'s limit per reservation is enforced (10 when the vendor set none), and nothing is taken', async () => {
+		current = listing({ maxPerReservation: 2 });
+		await expect(service.reserve(customer, body({ quantity: 3 }))).rejects.toMatchObject({ statusCode: 422, code: 'QUANTITY_LIMIT_EXCEEDED', details: [expect.objectContaining({ max: 2 })] });
+		current = listing({ quantityAvailable: 50 });
+		await expect(service.reserve(customer, body({ quantity: 11 }))).rejects.toMatchObject({ code: 'QUANTITY_LIMIT_EXCEEDED', details: [expect.objectContaining({ max: 10 })] });
+		expect(Listing.findOneAndUpdate).not.toHaveBeenCalled();
+		current = listing({ maxPerReservation: 4 });
+		await expect(service.reserve(customer, body({ quantity: 4 }))).resolves.toBeTruthy();
+	});
+
 	test('closed, archived, over, unknown and inactive-store offers cannot be reserved', async () => {
 		for (const over of [{ status: 'closed' }, { status: 'archived' }, { pickupEnd: at(-1) }]) {
 			current = listing(over);
@@ -120,11 +130,11 @@ describe('reserve', () => {
 });
 
 describe('request validation', () => {
-	test('needs a listing, a whole number of portions from 1 to 10, and the terms the customer saw', () => {
+	test('needs a listing, a whole number of portions, and the terms the customer saw', () => {
 		const iso = { price: 4.5, pickupStart: start.toISOString(), pickupEnd: end.toISOString() };
 		const ok = { listingId: '64b0000000000000000000a1', quantity: 2, expected: iso };
 		expect(createBody.safeParse(ok).success).toBe(true);
-		for (const bad of [{ quantity: 0 }, { quantity: 11 }, { quantity: 1.5 }, { quantity: '2' }, { listingId: 'nope' }, { expected: undefined }, { expected: { ...iso, price: 0 } }, { expected: { ...iso, pickupEnd: 'soon' } }]) {
+		for (const bad of [{ quantity: 0 }, { quantity: 201 }, { quantity: 1.5 }, { quantity: '2' }, { listingId: 'nope' }, { expected: undefined }, { expected: { ...iso, price: 0 } }, { expected: { ...iso, pickupEnd: 'soon' } }]) {
 			expect(createBody.safeParse({ ...ok, ...bad }).success).toBe(false);
 		}
 	});

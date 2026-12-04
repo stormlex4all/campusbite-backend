@@ -7,7 +7,7 @@ const EVENTS = require('../../core/events');
 const { toCents } = require('../../utils/money');
 const { toPageWindow, pageMeta } = require('../../utils/pagination');
 const { generatePickupCode } = require('../../utils/pickupCode');
-const { LISTING_STATUSES } = require('../../constants');
+const { LISTING_STATUSES, DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
 const Listing = require('../listings/listing.model');
 const Vendor = require('../vendors/vendor.model');
 const Reservation = require('./reservation.model');
@@ -23,6 +23,12 @@ const termsChanged = (listing, store) =>
 	ErrorFactory.conflict('The price or pickup time of this offer has changed. Please review the new details and confirm again.', {
 		code: 'LISTING_TERMS_CHANGED',
 		details: [{ field: 'offer', message: 'The offer has changed.', current: presentOffer(listing, store) }],
+	});
+
+const overLimit = (max) =>
+	ErrorFactory.unprocessable(`The store allows at most ${max} ${max === 1 ? 'portion' : 'portions'} per reservation of this offer. Choose ${max === 1 ? '1' : `${max} or fewer`}.`, {
+		code: 'QUANTITY_LIMIT_EXCEEDED',
+		details: [{ field: 'quantity', message: `At most ${max} per reservation.`, max }],
 	});
 
 const notEnough = (available) =>
@@ -91,6 +97,9 @@ const reservationService = {
 		const expectedCents = toCents(expected.price);
 		const termsMatch = (l) => l.priceCents === expectedCents && sameTime(l.pickupStart, expected.pickupStart) && sameTime(l.pickupEnd, expected.pickupEnd);
 		if (!termsMatch(listing)) throw termsChanged(listing, store);
+
+		const limit = listing.maxPerReservation ?? DEFAULT_MAX_PER_RESERVATION;
+		if (quantity > limit) throw overLimit(limit);
 
 		const filter = {
 			_id: listing._id,

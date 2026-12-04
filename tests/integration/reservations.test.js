@@ -108,9 +108,28 @@ describe('POST /api/reservations', () => {
 		const { customer, listing } = await setup();
 		const missing = await reserve(customer, { ...listing, id: '64b0000000000000000000ff' });
 		expect(missing.status).toBe(404);
-		const bad = await http().post('/api/reservations').set(bearer(customer.token)).send({ listingId: listing.id, quantity: 11, expected: { price: 0 } });
+		const bad = await http().post('/api/reservations').set(bearer(customer.token)).send({ listingId: listing.id, quantity: 0, expected: { price: 0 } });
 		expect(bad.status).toBe(400);
 		expect(bad.body.error.details.map((d) => d.field)).toEqual(expect.arrayContaining(['quantity', 'expected.price', 'expected.pickupStart', 'expected.pickupEnd']));
+	});
+
+	test('the vendor sets how many one customer can reserve at once (10 unless changed), and can change it', async () => {
+		const { vendor, customer, listing } = await setup({ quantityTotal: 30, maxPerReservation: 2 });
+		expect(listing.maxPerReservation).toBe(2);
+		const over = await reserve(customer, listing, 3);
+		expect([over.status, over.body.error.code]).toEqual([422, 'QUANTITY_LIMIT_EXCEEDED']);
+		expect(over.body.error.details[0].max).toBe(2);
+		expect(await stock(listing)).toBe(30);
+		expect((await reserve(customer, listing, 2)).status).toBe(201);
+
+		await http().patch(`/api/vendor/listings/${listing.id}`).set(bearer(vendor.token)).send({ maxPerReservation: 5 });
+		expect((await reserve(customer, listing, 5)).status).toBe(201);
+		const offer = await http().get(`/api/listings/${listing.id}`).set(bearer(customer.token));
+		expect(offer.body.data.maxPerReservation).toBe(5);
+
+		const plain = (await http().post('/api/vendor/listings').set(bearer(vendor.token)).send({ source: 'one_off', title: 'Soup', price: 3, quantityTotal: 30, pickupStart: hours(1), pickupEnd: hours(3) })).body.data;
+		expect(plain.maxPerReservation).toBe(10);
+		expect([(await reserve(customer, plain, 11)).status, (await reserve(customer, plain, 10)).status]).toEqual([422, 201]);
 	});
 
 	test('only customers can reserve', async () => {

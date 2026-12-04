@@ -3,6 +3,7 @@
 const { fromCents } = require('../../utils/money');
 const { presentImage } = require('../menu/menu.presenter');
 const { stateOf } = require('../listings/listing.presenter');
+const { DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
 const { presentDietary } = require('../dietary/dietary.presenter');
 
 /** What a customer needs to decide: the food, price, portions left, pickup window and where to collect it. */
@@ -13,6 +14,7 @@ function presentOffer(listing, store, now = new Date()) {
 		description: listing.description,
 		price: fromCents(listing.priceCents),
 		quantityAvailable: listing.quantityAvailable,
+		maxPerReservation: listing.maxPerReservation ?? DEFAULT_MAX_PER_RESERVATION, // the most one customer can reserve at once
 		pickupStart: listing.pickupStart,
 		pickupEnd: listing.pickupEnd,
 		state: stateOf(listing, now), // 'live' or 'sold_out' (the only states a customer can see)
