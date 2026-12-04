@@ -3,12 +3,14 @@
 const EventBus = require('../../core/EventBus');
 const { fromCents } = require('../../utils/money');
 
-/** The fields that are recorded, in the form a person reads them (dollars, ISO dates). */
+/** The fields that are recorded, in the form a person reads them (dollars, ISO dates, sorted tags). */
 const FIELDS = {
 	title: (l) => l.title,
 	description: (l) => l.description,
 	price: (l) => fromCents(l.priceCents),
 	quantityTotal: (l) => l.quantityTotal,
+	dietaryTags: (l) => [...(l.dietary?.tags || [])].sort(), // food information is recorded too: it is what customers rely on
+	allergenNotes: (l) => l.dietary?.allergenNotes || '',
 	pickupStart: (l) => new Date(l.pickupStart).toISOString(),
 	pickupEnd: (l) => new Date(l.pickupEnd).toISOString(),
 };
@@ -21,7 +23,7 @@ function diffListings(before, after) {
 	const b = snapshotOf(after);
 	const changes = {};
 	for (const key of Object.keys(FIELDS)) {
-		if (a[key] !== b[key]) changes[key] = { from: a[key], to: b[key] };
+		if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) changes[key] = { from: a[key], to: b[key] };
 	}
 	return changes;
 }

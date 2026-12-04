@@ -43,6 +43,25 @@ const LISTING_SOURCES = Object.freeze({
 	MENU_ITEM: "menu_item",
 	ONE_OFF: "one_off",
 });
+/** Dietary tags a store can state about an item. A tag is the store's own statement, never a certification. */
+const DIETARY_TAGS = Object.freeze({
+	VEGETARIAN: "vegetarian",
+	VEGAN: "vegan",
+	HALAL: "halal",
+	KOSHER: "kosher",
+	GLUTEN_FREE: "gluten_free",
+	DAIRY_FREE: "dairy_free",
+	NUT_FREE: "nut_free",
+});
+const DIETARY_TAG_LABELS = Object.freeze({
+	vegetarian: "Vegetarian",
+	vegan: "Vegan",
+	halal: "Halal",
+	kosher: "Kosher",
+	gluten_free: "Gluten-free",
+	dairy_free: "Dairy-free",
+	nut_free: "Nut-free",
+});
 const LISTING_STATUSES = Object.freeze({
 	ACTIVE: "active",
 	CLOSED: "closed",
@@ -65,6 +84,8 @@ module.exports = {
 	MENU_ITEM_STATUSES,
 	LISTING_SOURCES,
 	LISTING_STATUSES,
+	DIETARY_TAGS,
+	DIETARY_TAG_LABELS,
 	WEEKDAYS,
 	NODE_ENV,
 	USE_TRANSACTIONS,

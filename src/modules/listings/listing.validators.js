@@ -1,6 +1,7 @@
 'use strict';
 
 const { z, objectId, optionalQuery, pagination, price, isoDate } = require('../../schemas');
+const { dietary } = require('../dietary/dietary.validators');
 
 const MAX_WINDOW_HOURS = 12;
 
@@ -32,6 +33,7 @@ const fromMenuItem = z.object({
 	source: z.literal('menu_item'),
 	menuItemId: objectId,
 	price: price.optional(), // defaults to the menu item's usual price
+	dietary: dietary.optional(), // defaults to the menu item's dietary details
 	quantityTotal,
 	...window,
 });
@@ -41,6 +43,7 @@ const oneOff = z.object({
 	title,
 	description: description.optional().default(''),
 	price,
+	dietary: dietary.optional(),
 	quantityTotal,
 	...window,
 });
@@ -58,6 +61,7 @@ const updateBody = z
 		description: description.optional(),
 		price: price.optional(),
 		quantityTotal: quantityTotal.optional(),
+		dietary: dietary.optional(),
 		pickupStart: window.pickupStart.optional(),
 		pickupEnd: window.pickupEnd.optional(),
 	})

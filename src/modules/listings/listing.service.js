@@ -53,6 +53,8 @@ const listingService = {
 				description: item.description,
 				priceCents: body.price !== undefined ? toCents(body.price) : item.defaultPriceCents,
 				images: item.images.map(({ key, alt }) => ({ key, alt })),
+				// the item's usual dietary details, unless this listing states its own
+				dietary: body.dietary ?? { tags: [...(item.dietary?.tags || [])], allergenNotes: item.dietary?.allergenNotes || '' },
 			});
 		}
 
@@ -62,6 +64,7 @@ const listingService = {
 			title: body.title,
 			description: body.description,
 			priceCents: toCents(body.price),
+			dietary: body.dietary,
 		});
 	},
 
@@ -83,7 +86,7 @@ const listingService = {
 	},
 
 	/**
-	 * Edit name, description, price, number of portions and pickup window.
+	 * Edit name, description, price, dietary details, number of portions and pickup window.
 	 *  - Archived and ended listings cannot be edited (restore it / create a new one).
 	 *  - A closed listing can be edited and stays closed.
 	 *  - The number of portions can never drop below what is already reserved. The change to the total and to
@@ -109,6 +112,7 @@ const listingService = {
 		if (body.title !== undefined) set.title = body.title;
 		if (body.description !== undefined) set.description = body.description;
 		if (body.price !== undefined) set.priceCents = toCents(body.price);
+		if (body.dietary !== undefined) set.dietary = body.dietary;
 		if (body.pickupStart !== undefined) {
 			set.pickupStart = body.pickupStart;
 			set.pickupEnd = body.pickupEnd;
