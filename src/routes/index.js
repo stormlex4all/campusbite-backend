@@ -14,6 +14,7 @@ const listingRoutes = require("../modules/listings/listing.routes");
 const offerRoutes = require("../modules/offers/offer.routes");
 const reservationRoutes = require("../modules/reservations/reservation.routes");
 const pickupRoutes = require("../modules/reservations/pickup.routes");
+const summaryRoutes = require("../modules/summary/summary.routes");
 
 /**
  * All API routes, mounted under /api by app.js.
@@ -24,6 +25,7 @@ const pickupRoutes = require("../modules/reservations/pickup.routes");
  *              /reservations                             (reserve portions, My Reservations, pickup code)
  *   Vendor     /vendor/profile, /vendor/menu-items, /vendor/listings
  *              /vendor/reservations                      (pickup queue, find by code, mark collected)
+ *              /vendor/summary                           (activity summary for a date range)
  *   Admin      /admin/*
  */
 function buildApiRouter() {
@@ -48,6 +50,7 @@ function buildApiRouter() {
 	vendorPortal.use("/menu-items", menuRoutes);
 	vendorPortal.use("/listings", listingRoutes.vendorRouter);
 	vendorPortal.use("/reservations", pickupRoutes);
+	vendorPortal.use("/summary", summaryRoutes);
 
 	router.use("/vendor", vendorPortal);
 

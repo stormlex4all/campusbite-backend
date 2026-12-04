@@ -25,6 +25,7 @@ const listingSchema = new mongoose.Schema(
 		description: { type: String, trim: true, maxlength: 500, default: '' },
 		priceCents: { type: Number, required: true, min: 1, max: 100000 },
 		quantityTotal: { type: Number, required: true, min: 1, max: 500 },
+		quantityInitial: { type: Number, min: 1, max: 500 }, // what the vendor first listed; never changed by edits (the vendor summary reads it). Older listings have none, so their total is used
 		quantityAvailable: { type: Number, required: true, min: 0 },
 		maxPerReservation: { type: Number, min: 1, max: 200, default: DEFAULT_MAX_PER_RESERVATION }, // the most one customer can reserve at once; set by the vendor
 		pickupStart: { type: Date, required: true },

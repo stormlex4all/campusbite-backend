@@ -34,6 +34,7 @@ const listingService = {
 		const base = {
 			vendor: vendor._id,
 			quantityTotal: body.quantityTotal,
+			quantityInitial: body.quantityTotal,
 			quantityAvailable: body.quantityTotal,
 			...(body.maxPerReservation !== undefined && { maxPerReservation: body.maxPerReservation }),
 			pickupStart: body.pickupStart,
