@@ -35,6 +35,7 @@ const listingService = {
 			vendor: vendor._id,
 			quantityTotal: body.quantityTotal,
 			quantityAvailable: body.quantityTotal,
+			...(body.maxPerReservation !== undefined && { maxPerReservation: body.maxPerReservation }),
 			pickupStart: body.pickupStart,
 			pickupEnd: body.pickupEnd,
 		};
@@ -113,6 +114,7 @@ const listingService = {
 		if (body.description !== undefined) set.description = body.description;
 		if (body.price !== undefined) set.priceCents = toCents(body.price);
 		if (body.dietary !== undefined) set.dietary = body.dietary;
+		if (body.maxPerReservation !== undefined) set.maxPerReservation = body.maxPerReservation;
 		if (body.pickupStart !== undefined) {
 			set.pickupStart = body.pickupStart;
 			set.pickupEnd = body.pickupEnd;

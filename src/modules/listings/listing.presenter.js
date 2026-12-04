@@ -2,6 +2,7 @@
 
 const { fromCents } = require('../../utils/money');
 const { presentImage } = require('../menu/menu.presenter');
+const { DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
 const { presentDietary } = require('../dietary/dietary.presenter');
 
 /** What a viewer should understand about a listing right now. */
@@ -24,6 +25,7 @@ function presentListing(listing, now = new Date()) {
 		price: fromCents(listing.priceCents),
 		quantityTotal: listing.quantityTotal,
 		quantityAvailable: listing.quantityAvailable,
+		maxPerReservation: listing.maxPerReservation ?? DEFAULT_MAX_PER_RESERVATION,
 		quantityReserved: listing.quantityTotal - listing.quantityAvailable,
 		pickupStart: listing.pickupStart,
 		pickupEnd: listing.pickupEnd,

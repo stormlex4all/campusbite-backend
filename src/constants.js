@@ -68,6 +68,16 @@ const LISTING_STATUSES = Object.freeze({
 	ARCHIVED: "archived",
 });
 
+/** A reservation is active until it is collected, cancelled or missed. Only "active" is used until pickup and cancellation are built. */
+const RESERVATION_STATUSES = Object.freeze({
+	ACTIVE: "active",
+	CANCELLED: "cancelled",
+	COLLECTED: "collected",
+	MISSED: "missed",
+});
+/** How many portions one customer can reserve at once unless the vendor sets another limit on the listing. */
+const DEFAULT_MAX_PER_RESERVATION = 10;
+
 const WEEKDAYS = Object.freeze([
 	"monday",
 	"tuesday",
@@ -86,6 +96,8 @@ module.exports = {
 	LISTING_STATUSES,
 	DIETARY_TAGS,
 	DIETARY_TAG_LABELS,
+	RESERVATION_STATUSES,
+	DEFAULT_MAX_PER_RESERVATION,
 	WEEKDAYS,
 	NODE_ENV,
 	USE_TRANSACTIONS,

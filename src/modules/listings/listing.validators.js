@@ -11,6 +11,12 @@ const quantityTotal = z
 	.min(1, 'Number of portions must be at least 1')
 	.max(200, 'Number of portions must be 200 or fewer');
 
+const maxPerReservation = z
+	.number({ invalid_type_error: 'The limit per reservation must be a number' })
+	.int('The limit per reservation must be a whole number')
+	.min(1, 'The limit per reservation must be at least 1')
+	.max(200, 'The limit per reservation must be 200 or fewer');
+
 const title = z.string({ required_error: 'Item name is required' }).trim().min(2, 'Item name must be at least 2 characters').max(80, 'Item name must be 80 characters or fewer');
 const description = z.string().trim().max(500, 'Description must be 500 characters or fewer');
 
@@ -35,6 +41,7 @@ const fromMenuItem = z.object({
 	price: price.optional(), // defaults to the menu item's usual price
 	dietary: dietary.optional(), // defaults to the menu item's dietary details
 	quantityTotal,
+	maxPerReservation: maxPerReservation.optional(), // defaults to 10
 	...window,
 });
 
@@ -45,6 +52,7 @@ const oneOff = z.object({
 	price,
 	dietary: dietary.optional(),
 	quantityTotal,
+	maxPerReservation: maxPerReservation.optional(), // defaults to 10
 	...window,
 });
 
@@ -61,6 +69,7 @@ const updateBody = z
 		description: description.optional(),
 		price: price.optional(),
 		quantityTotal: quantityTotal.optional(),
+		maxPerReservation: maxPerReservation.optional(),
 		dietary: dietary.optional(),
 		pickupStart: window.pickupStart.optional(),
 		pickupEnd: window.pickupEnd.optional(),

@@ -1,7 +1,7 @@
 'use strict';
 
 const mongoose = require('mongoose');
-const { LISTING_SOURCES, LISTING_STATUSES } = require('../../constants');
+const { LISTING_SOURCES, LISTING_STATUSES, DEFAULT_MAX_PER_RESERVATION } = require('../../constants');
 const { baseOptions } = require('../../utils/schemaOptions');
 const { dietarySchema } = require('../dietary/dietary.schema');
 
@@ -26,6 +26,7 @@ const listingSchema = new mongoose.Schema(
 		priceCents: { type: Number, required: true, min: 1, max: 100000 },
 		quantityTotal: { type: Number, required: true, min: 1, max: 500 },
 		quantityAvailable: { type: Number, required: true, min: 0 },
+		maxPerReservation: { type: Number, min: 1, max: 200, default: DEFAULT_MAX_PER_RESERVATION }, // the most one customer can reserve at once; set by the vendor
 		pickupStart: { type: Date, required: true },
 		pickupEnd: { type: Date, required: true },
 		images: { type: [imageSchema], default: [] },

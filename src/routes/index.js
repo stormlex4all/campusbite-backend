@@ -12,6 +12,7 @@ const adminRoutes = require("../modules/admin/admin.routes");
 const menuRoutes = require("../modules/menu/menu.routes");
 const listingRoutes = require("../modules/listings/listing.routes");
 const offerRoutes = require("../modules/offers/offer.routes");
+const reservationRoutes = require("../modules/reservations/reservation.routes");
 
 /**
  * All API routes, mounted under /api by app.js.
@@ -19,6 +20,7 @@ const offerRoutes = require("../modules/offers/offer.routes");
  *   Public     /auth/*, /meta/options
  *   Customer   /vendors, /vendors/:id/listings           (browse stores and what they currently offer)
  *              /listings, /listings/:id                  (search and filter offers, offer details)
+ *              /reservations                             (reserve portions, My Reservations, pickup code)
  *   Vendor     /vendor/profile, /vendor/menu-items, /vendor/listings
  *   Admin      /admin/*
  */
@@ -34,6 +36,7 @@ function buildApiRouter() {
 	// What customers browse. Vendors and admins have their own areas below and are refused here.
 	const customers = authorize("customer");
 	router.use("/listings", customers, offerRoutes);
+	router.use("/reservations", customers, reservationRoutes);
 	router.use("/vendors/:id/listings", customers, listingRoutes.storeRouter);
 	router.use("/vendors", customers, vendorRoutes.publicRouter);
 
