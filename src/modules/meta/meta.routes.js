@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const Config = require('../../config');
 const { ok } = require('../../core/http/respond');
-const { ROLES, USER_STATUSES, WEEKDAYS, DIETARY_TAGS, DIETARY_TAG_LABELS } = require('../../constants');
+const { ROLES, USER_STATUSES, WEEKDAYS, DIETARY_TAGS, DIETARY_TAG_LABELS, MAX_RESERVATION_QUANTITY } = require('../../constants');
 
 /**
  * GET /api/meta/options: static lists and rules the React and React Native forms need
@@ -21,6 +21,7 @@ router.get('/options', (req, res) => {
 		schoolEmailDomains: auth.schoolEmailDomains,
 		images: { maxMb: Math.round((uploads.maxBytes / 1024 / 1024) * 10) / 10, maxPerItem: uploads.maxImagesPerItem, types: uploads.allowedTypes },
 		listing: { maxQuantity: 200, maxWindowHours: 12 },
+		reservation: { maxQuantity: MAX_RESERVATION_QUANTITY },
 		password: { minLength: 8, maxLength: 72, requires: 'at least one letter and one number' },
 	});
 });
