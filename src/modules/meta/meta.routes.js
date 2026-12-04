@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const Config = require('../../config');
 const { ok } = require('../../core/http/respond');
-const { ROLES, USER_STATUSES, WEEKDAYS } = require('../../constants');
+const { ROLES, USER_STATUSES, WEEKDAYS, DIETARY_TAGS, DIETARY_TAG_LABELS } = require('../../constants');
 
 /**
  * GET /api/meta/options: static lists and rules the React and React Native forms need
@@ -16,6 +16,8 @@ router.get('/options', (req, res) => {
 		roles: Object.values(ROLES),
 		userStatuses: Object.values(USER_STATUSES),
 		weekdays: WEEKDAYS,
+		dietaryTags: Object.values(DIETARY_TAGS).map((value) => ({ value, label: DIETARY_TAG_LABELS[value] })),
+		dietary: { maxAllergenNotes: 300 },
 		schoolEmailDomains: auth.schoolEmailDomains,
 		images: { maxMb: Math.round((uploads.maxBytes / 1024 / 1024) * 10) / 10, maxPerItem: uploads.maxImagesPerItem, types: uploads.allowedTypes },
 		listing: { maxQuantity: 200, maxWindowHours: 12 },

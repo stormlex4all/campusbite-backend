@@ -15,7 +15,7 @@ const STORE_FIELDS = 'storeName building counterLocation pickupInstructions';
  * and the store's account active. Closed, ended, sold out and archived listings never appear.
  */
 const offerService = {
-	async search({ q, vendorId, maxPrice, pickupFrom, pickupTo, page, limit }, now = new Date()) {
+	async search({ q, vendorId, maxPrice, dietary, pickupFrom, pickupTo, page, limit }, now = new Date()) {
 		const window = toPageWindow({ page, limit });
 		const stores = await Vendor.find({ isActive: true }).select(STORE_FIELDS).lean();
 		const storeById = new Map(stores.map((s) => [String(s._id), s]));
@@ -33,6 +33,8 @@ const offerService = {
 		};
 		if (pickupTo) filter.pickupStart = { $lt: pickupTo };
 		if (maxPrice !== undefined) filter.priceCents = { $lte: toCents(maxPrice) };
+		// Only offers whose store has stated every chosen tag. Nothing stated (unknown) is never a match.
+		if (dietary?.length) filter['dietary.tags'] = { $all: dietary };
 		if (q) {
 			const pattern = new RegExp(escapeRegex(q), 'i');
 			const matchingStores = visible.filter((s) => pattern.test(s.storeName)).map((s) => s._id);

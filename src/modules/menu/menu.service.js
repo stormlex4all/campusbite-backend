@@ -29,9 +29,9 @@ const menuService = {
 		return item;
 	},
 
-	async create(vendor, { name, description, defaultPrice }) {
+	async create(vendor, { name, description, defaultPrice, dietary }) {
 		try {
-			return await MenuItem.create({ vendor: vendor._id, name, nameKey: keyOf(name), description, defaultPriceCents: toCents(defaultPrice) });
+			return await MenuItem.create({ vendor: vendor._id, name, nameKey: keyOf(name), description, defaultPriceCents: toCents(defaultPrice), dietary });
 		} catch (err) {
 			if (isDuplicate(err)) throw duplicateError();
 			throw err;
@@ -47,6 +47,7 @@ const menuService = {
 		}
 		if (patch.description !== undefined) item.description = patch.description;
 		if (patch.defaultPrice !== undefined) item.defaultPriceCents = toCents(patch.defaultPrice);
+		if (patch.dietary !== undefined) item.dietary = patch.dietary;
 		try {
 			return await item.save();
 		} catch (err) {

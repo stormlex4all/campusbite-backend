@@ -2,6 +2,7 @@
 
 const { fromCents } = require('../../utils/money');
 const { presentImage } = require('../menu/menu.presenter');
+const { presentDietary } = require('../dietary/dietary.presenter');
 
 /** What a viewer should understand about a listing right now. */
 function stateOf(listing, now = new Date()) {
@@ -29,6 +30,7 @@ function presentListing(listing, now = new Date()) {
 		status: listing.status,
 		state: stateOf(listing, now),
 		images: listing.images.map((img) => presentImage(img, listing.title)),
+		dietary: presentDietary(listing.dietary),
 		createdAt: listing.createdAt,
 	};
 }

@@ -2,6 +2,7 @@
 
 const Config = require('../../config');
 const { fromCents } = require('../../utils/money');
+const { presentDietary } = require('../dietary/dietary.presenter');
 
 /** API shape of an image: where to load it and how to describe it. */
 function presentImage(image, fallbackAlt) {
@@ -17,6 +18,7 @@ function presentMenuItem(item) {
 		defaultPrice: fromCents(item.defaultPriceCents),
 		status: item.status,
 		images: item.images.map((img) => presentImage(img, item.name)),
+		dietary: presentDietary(item.dietary),
 		createdAt: item.createdAt,
 		updatedAt: item.updatedAt,
 	};

@@ -3,6 +3,7 @@
 const mongoose = require('mongoose');
 const { LISTING_SOURCES, LISTING_STATUSES } = require('../../constants');
 const { baseOptions } = require('../../utils/schemaOptions');
+const { dietarySchema } = require('../dietary/dietary.schema');
 
 const imageSchema = new mongoose.Schema(
 	{ key: { type: String, required: true }, alt: { type: String, trim: true, maxlength: 140, default: '' } },
@@ -28,6 +29,7 @@ const listingSchema = new mongoose.Schema(
 		pickupStart: { type: Date, required: true },
 		pickupEnd: { type: Date, required: true },
 		images: { type: [imageSchema], default: [] },
+		dietary: { type: dietarySchema, default: () => ({}) }, // tags and allergen notes for this offer; empty means unknown
 		status: { type: String, enum: Object.values(LISTING_STATUSES), default: LISTING_STATUSES.ACTIVE, index: true },
 	},
 	baseOptions,
@@ -36,5 +38,6 @@ const listingSchema = new mongoose.Schema(
 listingSchema.index({ vendor: 1, pickupStart: -1 });
 listingSchema.index({ status: 1, pickupEnd: 1 });
 listingSchema.index({ 'images.key': 1 });
+listingSchema.index({ 'dietary.tags': 1 });
 
 module.exports = mongoose.models.Listing || mongoose.model('Listing', listingSchema);

@@ -3,6 +3,7 @@
 const { fromCents } = require('../../utils/money');
 const { presentImage } = require('../menu/menu.presenter');
 const { stateOf } = require('../listings/listing.presenter');
+const { presentDietary } = require('../dietary/dietary.presenter');
 
 /** What a customer needs to decide: the food, price, portions left, pickup window and where to collect it. */
 function presentOffer(listing, store, now = new Date()) {
@@ -16,6 +17,7 @@ function presentOffer(listing, store, now = new Date()) {
 		pickupEnd: listing.pickupEnd,
 		state: stateOf(listing, now), // 'live' or 'sold_out' (the only states a customer can see)
 		images: listing.images.map((img) => presentImage(img, listing.title)),
+		dietary: presentDietary(listing.dietary), // empty tags / empty notes = the store has not said (unknown)
 		store: {
 			id: String(store._id),
 			name: store.storeName,

@@ -3,6 +3,7 @@
 const mongoose = require('mongoose');
 const { MENU_ITEM_STATUSES } = require('../../constants');
 const { baseOptions } = require('../../utils/schemaOptions');
+const { dietarySchema } = require('../dietary/dietary.schema');
 
 const imageSchema = new mongoose.Schema(
 	{
@@ -25,6 +26,7 @@ const menuItemSchema = new mongoose.Schema(
 		description: { type: String, trim: true, maxlength: 500, default: '' },
 		defaultPriceCents: { type: Number, required: true, min: 1, max: 100000 },
 		images: { type: [imageSchema], default: [] },
+		dietary: { type: dietarySchema, default: () => ({}) }, // the usual dietary tags and allergen notes; copied into each new listing
 		status: { type: String, enum: Object.values(MENU_ITEM_STATUSES), default: MENU_ITEM_STATUSES.ACTIVE, index: true },
 	},
 	baseOptions,
