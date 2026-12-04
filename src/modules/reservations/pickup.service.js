@@ -7,6 +7,7 @@ const { toPageWindow, pageMeta } = require('../../utils/pagination');
 const { normalizePickupCode } = require('../../utils/pickupCode');
 const { RESERVATION_STATUSES } = require('../../constants');
 const Reservation = require('./reservation.model');
+const { markMissed } = require('./missed');
 
 const notFound = () => ErrorFactory.notFound('Reservation', { code: 'RESERVATION_NOT_FOUND' });
 
@@ -43,7 +44,8 @@ const ownReservation = (vendor, filter) => Reservation.findOne({ ...filter, vend
 
 const pickupService = {
 	/** The vendor's own queue: by default the active reservations, soonest pickup first. */
-	async queue(vendor, { status = RESERVATION_STATUSES.ACTIVE, page, limit }) {
+	async queue(vendor, { status = RESERVATION_STATUSES.ACTIVE, page, limit }, now = new Date()) {
+		await markMissed({ vendor: vendor._id }, now);
 		const window = toPageWindow({ page, limit });
 		const filter = { vendor: vendor._id };
 		if (status !== 'all') filter.status = status;
@@ -58,17 +60,19 @@ const pickupService = {
 	 * Find a reservation in THIS vendor's queue by its pickup code (typed, or scanned from the QR code).
 	 * A code that belongs to another store looks exactly like one that does not exist.
 	 */
-	async lookup(vendor, rawCode) {
+	async lookup(vendor, rawCode, now = new Date()) {
 		const code = normalizePickupCode(rawCode);
 		if (!code) {
 			throw ErrorFactory.unprocessable('That does not look like a pickup code. Codes have 8 letters and numbers, like K7M2-9QXP.', { code: 'INVALID_PICKUP_CODE' });
 		}
+		await markMissed({ vendor: vendor._id }, now);
 		const reservation = await ownReservation(vendor, { pickupCode: code });
 		if (!reservation) throw notFound();
 		return reservation;
 	},
 
-	async getOne(vendor, id) {
+	async getOne(vendor, id, now = new Date()) {
+		await markMissed({ vendor: vendor._id }, now);
 		const reservation = await ownReservation(vendor, { _id: id });
 		if (!reservation) throw notFound();
 		return reservation;
@@ -80,7 +84,7 @@ const pickupService = {
 	 * two taps) cannot both collect it and a reservation cancelled a moment ago cannot be collected.
 	 */
 	async collect(vendor, id, actor, now = new Date()) {
-		const reservation = await pickupService.getOne(vendor, id);
+		const reservation = await pickupService.getOne(vendor, id, now);
 		const problem = collectProblem(reservation, now);
 		if (problem) throw problem;
 
@@ -91,7 +95,7 @@ const pickupService = {
 		).populate('customer', 'name');
 		if (!collected) {
 			// It changed between the check and the update: say what it is now.
-			const fresh = await pickupService.getOne(vendor, id);
+			const fresh = await pickupService.getOne(vendor, id, now);
 			throw collectProblem(fresh, now) || ErrorFactory.conflict('This reservation was just changed. Look it up again.', { code: 'RESERVATION_CHANGED' });
 		}
 
