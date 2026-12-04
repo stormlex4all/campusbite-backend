@@ -1,6 +1,6 @@
 'use strict';
 
-jest.mock('../../src/modules/reservations/reservation.model', () => ({ findOne: jest.fn(), find: jest.fn(), findOneAndUpdate: jest.fn(), countDocuments: jest.fn() }));
+jest.mock('../../src/modules/reservations/reservation.model', () => ({ findOne: jest.fn(), find: jest.fn(), findOneAndUpdate: jest.fn(), countDocuments: jest.fn(), updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }) }));
 jest.mock('../../src/core/EventBus', () => {
 	const publish = jest.fn().mockResolvedValue({});
 	return { getInstance: () => ({ publish }), publish };

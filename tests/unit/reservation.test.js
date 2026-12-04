@@ -2,7 +2,7 @@
 
 jest.mock('../../src/modules/listings/listing.model', () => ({ findById: jest.fn(), findOneAndUpdate: jest.fn(), updateOne: jest.fn() }));
 jest.mock('../../src/modules/vendors/vendor.model', () => ({ findOne: jest.fn() }));
-jest.mock('../../src/modules/reservations/reservation.model', () => ({ create: jest.fn(), find: jest.fn(), countDocuments: jest.fn(), findOne: jest.fn() }));
+jest.mock('../../src/modules/reservations/reservation.model', () => ({ create: jest.fn(), find: jest.fn(), countDocuments: jest.fn(), findOne: jest.fn(), updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }) }));
 jest.mock('../../src/core/Database', () => ({ getInstance: () => ({ withTransaction: (work) => work(null) }) }));
 jest.mock('../../src/core/EventBus', () => {
 	const publish = jest.fn().mockResolvedValue({});

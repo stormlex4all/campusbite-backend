@@ -11,10 +11,18 @@ const { LISTING_STATUSES, RESERVATION_STATUSES, DEFAULT_MAX_PER_RESERVATION } = 
 const Listing = require('../listings/listing.model');
 const Vendor = require('../vendors/vendor.model');
 const Reservation = require('./reservation.model');
+const { markMissed } = require('./missed');
 const { presentOffer } = require('../offers/offer.presenter');
 
 const STORE_FIELDS = 'storeName building counterLocation pickupInstructions';
 const sameTime = (a, b) => new Date(a).getTime() === new Date(b).getTime();
+
+/** One of the customer's own reservations; someone else's looks the same as one that does not exist. */
+async function findOwn(customer, id) {
+	const reservation = await Reservation.findOne({ _id: id, customer: customer._id });
+	if (!reservation) throw ErrorFactory.notFound('Reservation', { code: 'RESERVATION_NOT_FOUND' });
+	return reservation;
+}
 
 const unavailable = () => ErrorFactory.conflict('This offer is no longer available. See what else is on offer.', { code: 'OFFER_UNAVAILABLE' });
 
@@ -168,14 +176,14 @@ const reservationService = {
 	 * closed listing stays closed.
 	 */
 	async cancel(customer, id, now = new Date()) {
-		const reservation = await reservationService.getMine(customer, id);
+		const reservation = await findOwn(customer, id); // no missed-sweep here: a window that just ended says CANCELLATION_CUTOFF_PASSED
 		if (reservation.status === RESERVATION_STATUSES.CANCELLED) return reservation; // repeating the request is harmless
 		if (reservation.status !== RESERVATION_STATUSES.ACTIVE) throw notCancellable(reservation.status);
 		if (reservation.pickupEnd <= now) throw cutoffPassed(reservation.pickupEnd);
 
 		const cancelled = await Database.getInstance().withTransaction((session) => release(reservation, now, session));
 		if (!cancelled) {
-			const fresh = await reservationService.getMine(customer, id);
+			const fresh = await findOwn(customer, id);
 			if (fresh.status === RESERVATION_STATUSES.CANCELLED) return fresh; // a simultaneous request won; nothing more to do
 			if (fresh.status !== RESERVATION_STATUSES.ACTIVE) throw notCancellable(fresh.status);
 			throw cutoffPassed(fresh.pickupEnd);
@@ -189,8 +197,12 @@ const reservationService = {
 		return cancelled;
 	},
 
-	/** The customer's own reservations, newest first. */
-	async listMine(customer, { status, page, limit }) {
+	/**
+	 * The customer's own reservations (their history), newest first, optionally one status. Reservations nobody
+	 * collected by the end of their pickup window are first saved as missed, so the list is always up to date.
+	 */
+	async listMine(customer, { status, page, limit }, now = new Date()) {
+		await markMissed({ customer: customer._id }, now);
 		const window = toPageWindow({ page, limit });
 		const filter = { customer: customer._id };
 		if (status) filter.status = status;
@@ -202,10 +214,9 @@ const reservationService = {
 	},
 
 	/** One of the customer's own reservations; someone else's looks the same as one that does not exist. */
-	async getMine(customer, id) {
-		const reservation = await Reservation.findOne({ _id: id, customer: customer._id });
-		if (!reservation) throw ErrorFactory.notFound('Reservation', { code: 'RESERVATION_NOT_FOUND' });
-		return reservation;
+	async getMine(customer, id, now = new Date()) {
+		await markMissed({ customer: customer._id }, now);
+		return findOwn(customer, id);
 	},
 };
 

@@ -28,6 +28,7 @@ const reservationSchema = new mongoose.Schema(
 		},
 		pickupCode: { type: String, required: true, unique: true },
 		cancelledAt: { type: Date, default: null },
+		missedAt: { type: Date, default: null }, // when the system noticed nobody collected it by the end of the pickup window
 		collectedAt: { type: Date, default: null }, // when the vendor handed the food over
 		collectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // the vendor account that did it
 		status: { type: String, enum: Object.values(RESERVATION_STATUSES), default: RESERVATION_STATUSES.ACTIVE, index: true },

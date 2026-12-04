@@ -86,8 +86,8 @@ describe('vendor pickup verification', () => {
 		await shiftWindow(r, -3, -1);
 		const late = await collect(vendor, r);
 		expect(late.status).toBe(409);
-		expect(late.body.error.code).toBe('PICKUP_WINDOW_ENDED');
-		expect((await Reservation.findById(r.id)).status).toBe('active');
+		expect(late.body.error.code).toBe('RESERVATION_MISSED'); // reading it saved it as missed (Feature 9)
+		expect((await Reservation.findById(r.id)).status).toBe('missed');
 	});
 
 	test('the vendor must confirm payment at the counter', async () => {

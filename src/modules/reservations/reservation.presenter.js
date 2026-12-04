@@ -26,6 +26,7 @@ function presentReservation(r, now = new Date()) {
 		cancelUntil: r.pickupEnd,
 		cancelledAt: r.cancelledAt || null,
 		collectedAt: r.collectedAt || null,
+		missedAt: r.missedAt || null,
 		payment: 'at_pickup', // the customer pays at the counter
 		createdAt: r.createdAt,
 	};
@@ -55,6 +56,7 @@ function presentVendorReservation(r, now = new Date()) {
 		canCollect: r.status === RESERVATION_STATUSES.ACTIVE && windowOf(r, now) === 'open',
 		collectedAt: r.collectedAt || null,
 		cancelledAt: r.cancelledAt || null,
+		missedAt: r.missedAt || null,
 		createdAt: r.createdAt,
 	};
 }
