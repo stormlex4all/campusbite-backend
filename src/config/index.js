@@ -45,6 +45,19 @@ const envSchema = z.object({
 	MAX_IMAGE_MB: z.coerce.number().min(0.1).max(10).default(2),
 	MAX_IMAGES_PER_ITEM: z.coerce.number().int().min(1).max(10).default(4),
 
+	// The time zone the school works in. Vendor summaries cut their date ranges at midnight in this zone.
+	APP_TIMEZONE: z
+		.string()
+		.default("America/Edmonton")
+		.refine((tz) => {
+			try {
+				new Intl.DateTimeFormat("en-CA", { timeZone: tz });
+				return true;
+			} catch {
+				return false;
+			}
+		}, "APP_TIMEZONE must be a valid IANA time zone such as America/Edmonton"),
+
 	LOG_LEVEL: z.enum(Object.values(LOG_LEVEL)).default("info"),
 });
 
@@ -144,6 +157,7 @@ class Config {
 			maxImagesPerItem: v.MAX_IMAGES_PER_ITEM,
 			allowedTypes: ["image/jpeg", "image/png", "image/webp"],
 		};
+		this.timezone = v.APP_TIMEZONE;
 		this.logging = { level: v.LOG_LEVEL };
 
 		deepFreeze(this);
