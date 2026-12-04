@@ -12,4 +12,14 @@ function generatePickupCode() {
 	return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
-module.exports = { generatePickupCode, ALPHABET };
+/**
+ * A code as a person or a scanner hands it over ("k7m2 9qxp", "K7M2-9QXP", " k7m29qxp ") -> "K7M2-9QXP".
+ * Returns null when it cannot be a pickup code (wrong length or characters that are never used).
+ */
+function normalizePickupCode(input) {
+	const clean = String(input ?? '').toUpperCase().replace(/[\s-]/g, '');
+	if (clean.length !== 8 || [...clean].some((c) => !ALPHABET.includes(c))) return null;
+	return `${clean.slice(0, 4)}-${clean.slice(4)}`;
+}
+
+module.exports = { generatePickupCode, normalizePickupCode, ALPHABET };
